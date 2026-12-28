@@ -1,133 +1,348 @@
-// Vibe Startup: Survive Prod — pure game rules (no DOM), also used by self-tests.
+/* Vibe Startup: Survive Prod — pure rules (no DOM, no timers).
+   Loaded by index.html as an ES module and by Node for tests. */
+
 export const START_ARMY = 10;
 export const MAX_ARMY = 999;
-export const GATE_COUNT = 8;
-export const INCIDENT_RATIO = 0.52;
-export const SPEED = 110;
-export const TRIGGER_Y = 462;
-export const ROW_GAP = 150;
-export const START_Y = 200;
-export const RUNNER_Y = 505;
+export const GATE_COUNT = 8; // fixed contract size used by the rule-observation module
+export const GATE_ROWS = GATE_COUNT;
+export const TRAP_RATIO = 0.12; // army share lost when a firewall hits the squad
+export const UNDO_BASE = 1;
+export const OVERDRIVE_MS = 5500;
+export const OVERDRIVE_PER_GATE = 0.14;
 
-// Each row: [left, right]. First op is always the growth option, second the trap.
-export const GATE_ROWS = [
-  ['+8', '−4'],
+/* ---------- operations ---------- */
+
+const OP_RE = /^\s*([+\-−×xX*÷/])\s*(\d+)\s*$/;
+
+export function parseOp(op) {
+  const m = OP_RE.exec(String(op ?? ''));
+  if (!m) return null;
+  const sym = m[1];
+  const kind = sym === '+' ? '+' : sym === '-' || sym === '−' ? '-' : sym === '×' || sym === 'x' || sym === 'X' || sym === '*' ? '×' : '÷';
+  return { kind, n: Math.max(1, parseInt(m[2], 10)) };
+}
+
+export function isTrap(op) {
+  const p = parseOp(op);
+  return !!p && (p.kind === '-' || p.kind === '÷');
+}
+
+export function applyOp(op, army) {
+  const p = parseOp(op);
+  const a = Math.max(0, Math.floor(Number(army) || 0));
+  if (!p) return a;
+  if (p.kind === '+') return Math.min(MAX_ARMY, a + p.n);
+  if (p.kind === '-') return Math.max(0, a - p.n);
+  if (p.kind === '×') return Math.min(MAX_ARMY, a * p.n);
+  return Math.floor(a / p.n);
+}
+
+// Gate result with upgrade/overdrive modifiers folded in.
+// opts.overdrive: traps do nothing, growth gates get +20%.
+// opts.term: Term Sheet level (each level softens trap losses by 20%).
+export function gateResult(op, army, opts = {}) {
+  const a = Math.max(0, Math.floor(Number(army) || 0));
+  const base = applyOp(op, a);
+  if (isTrap(op)) {
+    if (opts.overdrive || base >= a) return a;
+    const soften = 1 - 0.2 * Math.max(0, Math.min(2, opts.term || 0));
+    return Math.max(0, a - Math.round((a - base) * soften));
+  }
+  if (opts.overdrive) return Math.min(MAX_ARMY, Math.round(base * 1.2));
+  return base;
+}
+
+export function applyHazard(army, ratio = TRAP_RATIO) {
+  const a = Math.max(0, Math.floor(Number(army) || 0));
+  if (a <= 1) return 0;
+  return Math.max(1, a - Math.max(1, Math.round(a * ratio)));
+}
+
+/* ---------- floors ---------- */
+
+export const FLOOR_THEMES = ['office', 'office', 'server', 'server', 'datacenter', 'datacenter', 'cloud', 'cloud', 'ailab', 'ailab'];
+
+const BASE_FLOORS = [
+  { rows: 6, speed: 7.5, sway: 0.0, hazards: 0, tokens: 1, bossRatio: 0.50, reward: 40 },
+  { rows: 7, speed: 8.0, sway: 0.0, hazards: 0, tokens: 1, bossRatio: 0.52, reward: 55 },
+  { rows: 7, speed: 8.4, sway: 0.0, hazards: 1, tokens: 2, bossRatio: 0.53, reward: 70 },
+  { rows: 8, speed: 8.9, sway: 0.45, hazards: 1, tokens: 2, bossRatio: 0.54, reward: 90 },
+  { rows: 8, speed: 9.3, sway: 0.7, hazards: 2, tokens: 2, bossRatio: 0.55, reward: 110 },
+  { rows: 9, speed: 9.8, sway: 0.7, hazards: 2, tokens: 2, bossRatio: 0.56, reward: 140 },
+  { rows: 9, speed: 10.2, sway: 1.0, hazards: 3, tokens: 3, bossRatio: 0.57, reward: 170 },
+  { rows: 10, speed: 10.6, sway: 1.0, hazards: 3, tokens: 3, bossRatio: 0.57, reward: 210 },
+  { rows: 10, speed: 11.0, sway: 1.25, hazards: 4, tokens: 3, bossRatio: 0.58, reward: 260 },
+  { rows: 11, speed: 11.4, sway: 1.25, hazards: 4, tokens: 4, bossRatio: 0.58, reward: 320 },
+];
+
+export function floorConfig(floor) {
+  const f = Math.max(0, Math.floor(floor));
+  if (f < BASE_FLOORS.length) return { index: f, theme: FLOOR_THEMES[f], ...BASE_FLOORS[f] };
+  const extra = f - BASE_FLOORS.length + 1;
+  return {
+    index: f,
+    theme: FLOOR_THEMES[(f - BASE_FLOORS.length) % FLOOR_THEMES.length],
+    rows: 11 + Math.floor(extra / 3),
+    speed: 11.4 + 0.35 * extra,
+    sway: 1.25 + 0.08 * extra,
+    hazards: 4 + Math.min(3, Math.floor(extra / 2)),
+    tokens: 4,
+    bossRatio: Math.min(0.62, 0.58 + 0.005 * extra),
+    reward: 320 + 45 * extra,
+    endless: true,
+  };
+}
+
+/* ---------- upgrades ---------- */
+
+export const UPGRADES = [
+  { id: 'seed', name: 'Seed Round', desc: '+4 vibe coders at the start.', max: 3, costs: [60, 140, 280], icon: '🌱' },
+  { id: 'coffee', name: 'Coffee Machine', desc: 'Start each floor with +30% SHIP IT charge.', max: 3, costs: [50, 110, 220], icon: '☕' },
+  { id: 'undo', name: 'Ctrl+Z Pro', desc: '+1 rewind per floor.', max: 2, costs: [80, 200], icon: '↩️' },
+  { id: 'term', name: 'Term Sheet', desc: 'Trap gates cost 20% less per level.', max: 2, costs: [90, 220], icon: '📄' },
+  { id: 'docs', name: 'Clean Docs', desc: 'Keeps gate previews visible on harder floors.', max: 2, costs: [70, 190], icon: '📚' },
+  { id: 'equity', name: 'Equity', desc: '+15% stock options from every floor.', max: 2, costs: [100, 240], icon: '📈' },
+];
+
+export function upgradeCost(id, owned) {
+  const u = UPGRADES.find((x) => x.id === id);
+  if (!u || owned >= u.max) return null;
+  return u.costs[owned];
+}
+
+export function startArmyFor(upgrades = {}) {
+  return START_ARMY + 4 * Math.max(0, Math.min(3, upgrades.seed || 0));
+}
+
+export function undoCountFor(upgrades = {}) {
+  return UNDO_BASE + Math.max(0, Math.min(2, upgrades.undo || 0));
+}
+
+export function startOverdriveFor(upgrades = {}) {
+  return Math.min(1, Math.round(0.3 * Math.max(0, Math.min(3, upgrades.coffee || 0)) * 10) / 10);
+}
+
+// 'both' | 'selected' | 'none'
+export function previewMode(floor, upgrades = {}) {
+  const f = Math.max(0, Math.floor(floor));
+  const docs = Math.max(0, Math.min(2, upgrades.docs || 0));
+  if (f <= 1 || docs >= 2) return 'both';
+  if (f <= 4 || docs >= 1) return 'selected';
+  return 'none';
+}
+
+/* ---------- rows & runs ---------- */
+
+export const TUTORIAL_ROWS = [
+  ['+8', '-4'],
   ['×2', '÷2'],
-  ['+12', '−10'],
+  ['+12', '-10'],
   ['×2', '+5'],
   ['+25', '÷2'],
-  ['×2', '−30'],
+  ['×2', '-30'],
   ['+40', '÷3'],
   ['×2', '+15'],
 ];
 
-export const T = (tr, en) => (/^tr/i.test(typeof navigator !== 'undefined' ? navigator.language || '' : '') ? tr : en);
+const ROW_POOL = [
+  ['+8', '-4'], ['×2', '÷2'], ['+12', '-10'], ['×2', '+5'], ['+25', '÷2'], ['×2', '-30'],
+  ['+40', '÷3'], ['×2', '+15'], ['+6', '-8'], ['×3', '÷3'], ['+20', '÷2'], ['-12', '+9'],
+  ['×2', '-25'], ['+30', '÷4'], ['×2', '+7'], ['+18', '-9'], ['×2', '-40'], ['+50', '÷2'],
+  ['+14', '÷2'], ['×2', '+22'], ['-18', '+11'], ['+9', '-6'],
+];
 
-export function normalizeOp(op) {
-  return String(op).replace(/-/g, '−').replace(/\//g, '÷').replace(/[xX*]/g, '×').trim();
-}
-
-export function isTrap(op) {
-  const s = normalizeOp(op);
-  return s[0] === '−' || s[0] === '÷';
-}
-
-export function applyOp(op, n) {
-  const s = normalizeOp(op);
-  const v = Number(s.slice(1));
-  if (!Number.isFinite(v)) return Math.max(0, Math.min(MAX_ARMY, n));
-  let out = n;
-  if (s[0] === '+') out = n + v;
-  else if (s[0] === '−') out = n - v;
-  else if (s[0] === '×') out = n * v;
-  else if (s[0] === '÷') out = v === 0 ? n : Math.floor(n / v);
-  return Math.max(0, Math.min(MAX_ARMY, out));
-}
-
-export function makeGates(rows = GATE_ROWS) {
-  return rows.map((ops, i) => ({ ops, y: START_Y - i * ROW_GAP, done: false }));
-}
-
-// Best reachable army after all rows (every op is monotonic in n, so greedy is optimal).
-export function maxArmyPath(rows = GATE_ROWS, start = START_ARMY) {
-  let best = start;
-  for (const row of rows) best = Math.max(...row.map((op) => applyOp(op, best)));
-  return best;
-}
-
-export function bestChoices(rows = GATE_ROWS, start = START_ARMY) {
-  let n = start;
-  return rows.map((row) => {
-    let pick = 0;
-    for (let i = 1; i < row.length; i++) if (applyOp(row[i], n) > applyOp(row[pick], n)) pick = i;
-    n = applyOp(row[pick], n);
-    return pick;
-  });
-}
-
-export function incidentTarget(rows = GATE_ROWS) {
-  return Math.floor(maxArmyPath(rows) * INCIDENT_RATIO);
-}
-
-// Clash resolves as a 1:1 cancellation: every incident takes one vibe coder with it.
-export function battleOutcome(army, incidents) {
-  const win = incidents <= 0 ? army > 0 : army > incidents;
-  return {
-    win,
-    survivors: win ? army - Math.max(0, incidents) : 0,
-    incidentsLeft: win ? 0 : Math.max(0, incidents - army),
+export function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function rng() {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
 
-export function simulate(choices, rows = GATE_ROWS) {
-  let army = START_ARMY;
-  for (let i = 0; i < rows.length; i++) {
-    if (army <= 0) break;
-    army = applyOp(rows[i][choices[i]], army);
-  }
-  const target = incidentTarget(rows);
-  const outcome = battleOutcome(army, target);
-  return { army, incidents: target, ...outcome };
+export function rowSeed(floor) {
+  return (0x51f15e + Math.imul(Math.max(0, Math.floor(floor)) + 1, 7919)) >>> 0;
 }
 
-// Pure rules checks. index.html's window.__omGame.runSelfTests() wraps these with live-state checks.
+export function makeRows(floor, count) {
+  const f = Math.max(0, Math.floor(floor));
+  if (f === 0) return TUTORIAL_ROWS.slice(0, count).map((r) => [...r]);
+  const rng = mulberry32(rowSeed(f));
+  const rows = [];
+  // Every generated floor opens with two readable growth-vs-trap choices.
+  const openers = [['+8', '-4'], ['×2', '÷2'], ['+12', '-10'], ['+25', '÷2'], ['+6', '-8'], ['×3', '÷3']];
+  rows.push([...openers[Math.floor(rng() * openers.length)]]);
+  rows.push([...openers[Math.floor(rng() * openers.length)]]);
+  let last = -1;
+  while (rows.length < count) {
+    let i = Math.floor(rng() * ROW_POOL.length);
+    if (i === last) i = (i + 1 + Math.floor(rng() * (ROW_POOL.length - 1))) % ROW_POOL.length;
+    last = i;
+    rows.push([...ROW_POOL[i]]);
+  }
+  return rows;
+}
+
+// Greedy is optimal because every op is monotone non-decreasing in army.
+export function maxArmyPath(rows, start = START_ARMY) {
+  let n = start;
+  for (const row of rows) n = Math.max(applyOp(row[0], n), applyOp(row[1], n));
+  return n;
+}
+
+export function bestChoices(rows, start = START_ARMY) {
+  let n = start;
+  return rows.map((row) => {
+    const a = applyOp(row[0], n), b = applyOp(row[1], n);
+    n = Math.max(a, b);
+    return a >= b ? 0 : 1;
+  });
+}
+
+export function worstArmyPath(rows, start = START_ARMY) {
+  let n = start;
+  for (const row of rows) n = Math.min(applyOp(row[0], n), applyOp(row[1], n));
+  return n;
+}
+
+export function incidentTarget(maxArmy, ratio) {
+  return Math.max(1, Math.round(maxArmy * ratio));
+}
+
+export function makeRun(floor, upgrades = {}) {
+  const cfg = floorConfig(floor);
+  const rows = makeRows(cfg.index, cfg.rows);
+  const start = startArmyFor(upgrades);
+  const maxArmy = maxArmyPath(rows, start);
+  const incidents = incidentTarget(maxArmy, cfg.bossRatio);
+  const rng = mulberry32(rowSeed(cfg.index) ^ 0x9e3779b9);
+  const hazards = [];
+  if (cfg.hazards > 0 && rows.length >= 4) {
+    const slots = [];
+    for (let k = 1; k < rows.length - 1; k++) slots.push(k);
+    for (let i = slots.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [slots[i], slots[j]] = [slots[j], slots[i]]; }
+    const picked = slots.slice(0, Math.min(cfg.hazards, slots.length)).sort((a, b) => a - b);
+    for (const afterGate of picked) hazards.push({ afterGate, gap: rng() < 0.5 ? 0 : 1 });
+  }
+  const tokens = [];
+  if (cfg.tokens > 0 && rows.length >= 3) {
+    const used = new Set(hazards.map((h) => h.afterGate));
+    const slots = [];
+    for (let k = 0; k < rows.length - 1; k++) if (!used.has(k)) slots.push(k);
+    for (let i = slots.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [slots[i], slots[j]] = [slots[j], slots[i]]; }
+    for (const afterGate of slots.slice(0, Math.min(cfg.tokens, slots.length)).sort((a, b) => a - b)) tokens.push({ afterGate, lane: rng() < 0.5 ? 0 : 1 });
+  }
+  return { floor: cfg.index, theme: cfg.theme, config: cfg, rows, maxArmy, incidents, hazards, tokens, best: bestChoices(rows, start), start, preview: previewMode(cfg.index, upgrades) };
+}
+
+/* ---------- battle, grade, rewards ---------- */
+
+export function battleOutcome(army, incidents, bonus = 0) {
+  const a = Math.max(0, Math.floor(Number(army) || 0));
+  const inc = Math.max(0, Math.floor(Number(incidents) || 0));
+  const total = a + Math.max(0, Math.floor(Number(bonus) || 0));
+  if (total > inc) return { win: true, survivors: total - inc, incidentsLeft: 0 };
+  return { win: false, survivors: 0, incidentsLeft: inc - total };
+}
+
+export function gradeFor(survivors, incidents) {
+  if (survivors <= 0) return 'C';
+  const r = survivors / Math.max(1, incidents);
+  if (r >= 0.6) return 'S';
+  if (r >= 0.35) return 'A';
+  if (r >= 0.12) return 'B';
+  return 'C';
+}
+
+export function floorReward(floor, survivors, grade, upgrades = {}) {
+  const cfg = floorConfig(floor);
+  const mult = { S: 1.4, A: 1.2, B: 1.0, C: 0.8 }[grade] || 1;
+  const equity = 1 + 0.15 * Math.max(0, Math.min(2, upgrades.equity || 0));
+  return Math.max(5, Math.round(((cfg.reward || 40) + Math.sqrt(Math.max(0, survivors)) * 4) * mult * equity));
+}
+
+/* ---------- full-run simulation (for balance tests) ---------- */
+
+// policy: 'best' | 'worst' | 'first' | 'second'; opts: { tapBonus } — hazards avoided, tokens collected.
+export function simulateRun(floor, upgrades = {}, policy = 'best', opts = {}) {
+  const run = makeRun(floor, upgrades);
+  const term = Math.max(0, Math.min(2, upgrades.term || 0));
+  let army = run.start;
+  let passed = 0;
+  for (let i = 0; i < run.rows.length; i++) {
+    const row = run.rows[i];
+    let lane;
+    if (policy === 'best') lane = run.best[i];
+    else if (policy === 'worst') lane = run.best[i] === 0 ? 1 : 0;
+    else if (policy === 'first') lane = 0;
+    else lane = 1;
+    army = gateResult(row[lane], army, { term });
+    if (army <= 0) return { win: false, army: 0, passed, incidents: run.incidents, survivors: 0, run, grade: 'C', reason: 'No vibe coders left' };
+    passed++;
+  }
+  const battle = battleOutcome(army, run.incidents, opts.tapBonus || 0);
+  const grade = battle.win ? gradeFor(battle.survivors, run.incidents) : 'C';
+  return { win: battle.win, army, passed, incidents: run.incidents, survivors: battle.survivors, run, grade, reason: battle.win ? null : 'Not enough vibe coders' };
+}
+
+/* ---------- self tests ---------- */
+
 export function logicSelfTests() {
   const checks = {};
-  const ok = (name, pass, detail) => { checks[name] = { pass: Boolean(pass), detail: detail ?? (pass ? 'ok' : 'failed') }; };
+  const ok = (name, pass, detail) => { checks[name] = { pass: !!pass, detail: String(detail) }; };
 
-  ok('applyAdd', applyOp('+8', 10) === 18, `+8 on 10 = ${applyOp('+8', 10)}`);
-  ok('applySubClamp', applyOp('−30', 10) === 0, `−30 on 10 = ${applyOp('−30', 10)}`);
-  ok('applyMul', applyOp('×2', 18) === 36, `×2 on 18 = ${applyOp('×2', 18)}`);
-  ok('applyDivFloor', applyOp('÷2', 15) === 7, `÷2 on 15 = ${applyOp('÷2', 15)}`);
-  ok('applyCap', applyOp('×2', 900) === MAX_ARMY, `cap enforced = ${applyOp('×2', 900)}`);
-  ok('applyAsciiOps', applyOp('-4', 10) === 6 && applyOp('/2', 9) === 4 && applyOp('x2', 7) === 14, 'ascii - / x normalized');
-  ok('opKinds', isTrap('−4') && isTrap('÷2') && !isTrap('+8') && !isTrap('×2'), 'trap detection');
+  ok('applyAdd', applyOp('+8', 10) === 18, '+8 on 10 = ' + applyOp('+8', 10));
+  ok('applySubClamp', applyOp('-30', 10) === 0, '-30 on 10 = ' + applyOp('-30', 10));
+  ok('applyMul', applyOp('×2', 18) === 36, '×2 on 18 = ' + applyOp('×2', 18));
+  ok('applyDivFloor', applyOp('÷2', 15) === 7, '÷2 on 15 = ' + applyOp('÷2', 15));
+  ok('applyCap', applyOp('×2', 900) === MAX_ARMY, 'cap enforced = ' + MAX_ARMY);
+  ok('applyAsciiOps', applyOp('x2', 12) === 24 && applyOp('/2', 12) === 6 && applyOp('-4', 12) === 8, 'ascii - / x normalized');
+  ok('opKinds', isTrap('-8') && isTrap('÷2') && !isTrap('+8') && !isTrap('×2'), 'trap detection');
 
-  ok('gateRows', GATE_ROWS.length === GATE_COUNT && GATE_ROWS.every((r) => r.length === 2), `${GATE_ROWS.length} rows`);
-  ok('makeGates', makeGates().every((g, i) => g.y === START_Y - i * ROW_GAP && !g.done), 'gate layout');
+  ok('gateResultBase', gateResult('×2', 50) === 100 && gateResult('-30', 50) === 20, 'plain gate');
+  ok('gateResultTerm', gateResult('-30', 100, { term: 1 }) === 76 && gateResult('-30', 100, { term: 2 }) === 82, 'term sheet softens traps');
+  ok('gateResultOverdriveTrap', gateResult('-30', 100, { overdrive: true }) === 100, 'overdrive blocks trap loss');
+  ok('gateResultOverdriveGood', gateResult('×2', 100, { overdrive: true }) === 240, 'overdrive boosts growth by 20%');
+  ok('hazardLoss', applyHazard(100) === 88 && applyHazard(5) === 4 && applyHazard(0) === 0, 'firewall takes 12%');
 
-  const best = maxArmyPath();
-  ok('maxPath', best === 564, `max reachable = ${best}`);
-  ok('incidents', incidentTarget() === 293, `incident target = ${incidentTarget()}`);
+  ok('tutorialWin', maxArmyPath(TUTORIAL_ROWS) === 564, 'max reachable = ' + maxArmyPath(TUTORIAL_ROWS));
+  ok('tutorialIncidents', incidentTarget(564, 0.52) === 293, 'incident target = ' + incidentTarget(564, 0.52));
+  const perfect0 = simulateRun(0, {}, 'best');
+  ok('floor0PerfectWins', perfect0.win && perfect0.army === 242, 'floor 0 max 242, survivors ' + perfect0.survivors);
+  ok('floor0WorstLoses', !simulateRun(0, {}, 'worst').win, 'all traps loses on floor 0');
 
-  const perfect = simulate(bestChoices());
-  ok('perfectRunWins', perfect.win && perfect.army === 564 && perfect.survivors === 271, `survivors ${perfect.survivors}`);
+  let allWinnable = true; let allWorstLose = true; let slipWinnable = true; let detail = '';
+  for (let f = 0; f < 16; f++) {
+    const best = simulateRun(f, {}, 'best');
+    if (!best.win) { allWinnable = false; detail += ` floor ${f} perfect lost`; }
+    if (simulateRun(f, {}, 'worst').win) allWorstLose = false;
+  }
+  ok('allFloorsWinnable', allWinnable, detail || 'floors 0-15 perfect play wins');
+  ok('allFloorsWorstLoses', allWorstLose, 'all-trap loses every floor 0-15');
+  // A trap on the last gate of floor 0 is fatal: the last-gate choice has to be read.
+  const run0 = makeRun(0, {});
+  let preLast = run0.start;
+  for (let i = 0; i < run0.rows.length - 1; i++) preLast = applyOp(run0.rows[i][run0.best[i]], preLast);
+  const slip = gateResult(run0.rows[run0.rows.length - 1][1 - run0.best[run0.rows.length - 1]], preLast, {});
+  ok('lateTrapLoses', !battleOutcome(slip, run0.incidents).win && battleOutcome(preLast * 2, run0.incidents).win, 'floor 0 last-gate trap loses; clean gate wins');
 
-  const lateSlip = simulate([0, 0, 0, 0, 0, 0, 0, 1]);
-  ok('lateSlipStillWins', lateSlip.win && lateSlip.survivors === 4, `survivors ${lateSlip.survivors}`);
-
-  const midSlip = simulate([1, 0, 0, 0, 0, 0, 0, 0]);
-  ok('earlySlipStillWins', midSlip.win, `army ${midSlip.army} vs ${midSlip.incidents}`);
-
-  const bad = simulate([1, 1, 1, 1, 1, 1, 1, 1]);
-  ok('allTrapsLose', !bad.win && bad.survivors === 0, `army ${bad.army} vs ${bad.incidents}`);
-
-  const tie = battleOutcome(50, 50);
-  ok('tieLoses', tie.win === false && tie.survivors === 0 && tie.incidentsLeft === 0, 'equal counts: incidents win');
-  const clear = battleOutcome(100, 50);
-  ok('clearWin', clear.win && clear.survivors === 50 && clear.incidentsLeft === 0, 'survivors = margin');
+  ok('previewModes', previewMode(0) === 'both' && previewMode(3) === 'selected' && previewMode(7) === 'none', 'tutorial both / mid selected / late none');
+  ok('previewDocs', previewMode(3, { docs: 2 }) === 'both' && previewMode(7, { docs: 1 }) === 'selected' && previewMode(7, { docs: 2 }) === 'both', 'clean docs upgrade');
+  ok('startArmyUpgrade', startArmyFor({ seed: 2 }) === 18 && startArmyFor({}) === 10, 'seed round');
+  ok('undoUpgrade', undoCountFor({}) === 1 && undoCountFor({ undo: 2 }) === 3, 'ctrl+z pro');
+  ok('overdriveUpgrade', startOverdriveFor({ coffee: 1 }) === 0.3 && startOverdriveFor({ coffee: 3 }) === 0.9, 'coffee machine');
+  ok('upgradeCosts', upgradeCost('seed', 0) === 60 && upgradeCost('seed', 3) === null && upgradeCost('undo', 1) === 200, 'shop pricing');
+  ok('runDeterministic', JSON.stringify(makeRun(4, {}).rows) === JSON.stringify(makeRun(4, {}).rows), 'same floor = same run');
+  ok('runShapes', [0, 1, 5, 12].every((f) => { const r = makeRun(f, {}); return r.rows.length === floorConfig(f).rows && r.hazards.length === floorConfig(f).hazards && r.incidents > 0; }), 'rows/hazards/incidents populated');
+  ok('hazardSlots', makeRun(4, {}).hazards.every((h) => h.afterGate >= 1 && h.afterGate <= makeRun(4, {}).rows.length - 2), 'hazards sit between gates');
+  ok('gradeS', gradeFor(60, 100) === 'S' && gradeFor(40, 100) === 'A' && gradeFor(25, 100) === 'B' && gradeFor(10, 100) === 'C', 'grade thresholds');
+  ok('rewardScales', floorReward(3, 100, 'S', {}) > floorReward(0, 20, 'C', {}) && floorReward(3, 100, 'S', { equity: 2 }) > floorReward(3, 100, 'S', {}), 'rewards grow with floor, grade, equity');
   const crushed = battleOutcome(20, 50);
   ok('crushed', !crushed.win && crushed.survivors === 0 && crushed.incidentsLeft === 30, 'incidents left = margin');
+  const tapped = battleOutcome(20, 50, 31);
+  ok('tapBonusCanFlip', tapped.win && tapped.survivors === 1, 'tap-to-ship bonus counts');
 
   ok('ruleResolveGate', ruleResolve(18, 0, 1, false, false).score === 18 && ruleResolve(18, 0, 1, false, false).phase === 'gates' && ruleResolve(18, 0, 1, false, false).result === null, 'gate observation');
   ok('ruleResolveZero', ruleResolve(0, 0, 2, false, false).result === 'loss', 'zero crew loses');
@@ -143,7 +358,8 @@ export function logicSelfTests() {
   return checks;
 }
 
-/* ---------- multiplayer rule-module contract (single-player game, observations only) ---------- */
+/* ---------- multiplayer rule-module contract (single-player, observations only) ---------- */
+
 export const meta = { minPlayers: 1, maxPlayers: 1, simulationScope: 'rule-observations' };
 
 export function ruleResolve(army, incidents, gatesPassed, battle, finished) {
