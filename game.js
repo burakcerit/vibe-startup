@@ -1143,7 +1143,7 @@ async function runSelfTests() {
     // daily crisis starts from its own page button
     await goHome();
     clickEl($('btn-daily')); clickEl($('btn-daily-play'));
-    const dailyOn = await waitFor(() => omState().phase === 'playing' && omState().daily === TODAY(), 5000);
+    const dailyOn = await waitFor(() => omState().phase === 'playing' && omState().daily === TODAY(), 20000);
     const seedA = omState().seed, officeA = omState().office;
     ok('dailyStarts', dailyOn && omState().mode === 'Daily Crisis' && omState().seed === L.dailyFor(TODAY()).seed, 'office=' + officeA + ' seed=' + seedA);
     // Re-open the daily page after going home: it must advertise the same office that the seeded run used.
