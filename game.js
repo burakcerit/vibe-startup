@@ -2116,6 +2116,7 @@ function runSelfTests() {
     save = snap.save; best = snap.best; coins = snap.coins; upgrades = snap.upgrades;
     testing = savedTesting; loaded = savedLoaded;
     applySettings(); goHome();
+    toastsEl.replaceChildren(); popsEl.replaceChildren();
     for (const k of Object.keys(checks)) if (!checks[k].pass) console.warn('[selftest fail]', k, checks[k].detail);
   }
   return checks;
