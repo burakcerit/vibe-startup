@@ -1,2 +1,6 @@
-sdk.js is the OpenDesignGameSDK baseline adapter from nexu-io/opengame (https://github.com/nexu-io/opengame), licensed under the Apache License 2.0.
-Everything else in this folder (index.html, logic.js, assets/cover.png) is original work for Vibe Startup: Survive Prod.
+sdk.js is the OpenDesignGameSDK baseline adapter from nexu-io/opengame
+(https://github.com/nexu-io/opengame), licensed under the Apache License 2.0.
+The full license text is in LICENSE.
+
+Everything else in this folder (index.html, logic.js, assets/cover.png) is
+original work for Vibe Startup: Survive Prod.
