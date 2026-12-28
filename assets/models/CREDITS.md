@@ -22,7 +22,7 @@ Every `.glb` was processed with `@gltf-transform` (prune + dedup) before shippin
 
 ## Fonts
 
-`assets/fonts/` holds subsetted web fonts under the SIL Open Font License 1.1:
+`assets/fonts/` holds variable web fonts under the SIL Open Font License 1.1:
 
-- **Bungee** — David Jonathan Ross (https://fonts.google.com/specimen/Bungee)
-- **Chakra Petch** — Cadson Demak (https://fonts.google.com/specimen/Chakra+Petch)
+- **Bricolage Grotesque** — Mathieu Triay (https://fonts.google.com/specimen/Bricolage+Grotesque)
+- **Instrument Sans** — Rodrigo Fuenzalida, Jordan Egstad (https://fonts.google.com/specimen/Instrument+Sans)

@@ -1,29 +1,29 @@
 {
   "id": "vibe-startup",
-  "title": "Vibe Startup: Survive Prod",
-  "description": "Steer the robot founder and a growing swarm of vibe coders down a neon 3D runway. Choose growth gates over traps, dodge firewalls, grab SHIP IT tokens, trigger Overdrive and rewind a bad pick. Then tap-charge the clash with Prod and outnumber its incidents to ship. Clear floors to climb from side project to IPO, spend credits in the upgrade lab, take the daily challenge and complete three shift missions at a time.",
+  "title": "Headcount",
+  "description": "Steer a robot founder and a growing team along a 3D office runway. Pick boost gates (+ and ×) over trap gates (− and ÷), dodge outages, collect bonus tokens, fire Momentum and rewind a bad pick. Then tap to push past Prod's incident count and clear the floor. Climb from side project to IPO, spend credits on upgrades, take the daily challenge and finish three shift missions at a time.",
   "genre": "casual",
   "style": "3d",
-  "setting": "cyberpunk",
+  "setting": "office",
   "orientation": "portrait",
   "multiplayer": false,
   "maxPlayers": 1,
   "status": "published",
   "entry": "index.html",
-  "controls": "Drag left/right (or arrow keys / A-D) to steer, tap rapidly during the Prod clash, Q overdrive, Z undo, P pause, M sound.",
+  "controls": "Drag left/right (or arrow keys / A-D) to steer, tap rapidly during the Prod clash, Q Momentum, Z rewind, P pause, M sound.",
   "plays": 0,
   "likes": 0,
   "dislikes": 0,
   "createdAt": "2026-12-28T08:30:00.000Z",
-  "updatedAt": "2026-12-28T10:07:47.957Z",
-  "rawPrompt": "Steer a glowing robot founder and a growing swarm of vibe-coders down a neon 3D runway. Pick +, x and / gates over traps, dodge firewalls, grab SHIP IT tokens, pop OVERDRIVE and undo a bad pick. Then tap-charge the clash with the PROD tower and outnumber its incidents to deploy. One thumb, 12-20 second floors, endless climb.",
+  "updatedAt": "2026-12-28T11:12:10.137Z",
+  "rawPrompt": "Steer a smiling robot founder and a growing team of office workers along a warm 3D office runway. Choose boost gates (+ and ×) over trap gates (− and ÷), dodge outages, collect bonus tokens, fire Momentum and rewind a bad pick. Then tap to push past the Prod tower and outnumber its incident count to clear the floor. Climb from side project to IPO, buy upgrades in the lab, take the daily challenge and finish three shift missions at a time.",
   "cover": "assets/cover.png",
   "visualRevision": "08707079-dcbf-4ffb-b69f-3b66a4c7dfd3",
   "metadataEdited": true,
   "visualVerification": {
     "status": "verified",
     "revision": "08707079-dcbf-4ffb-b69f-3b66a4c7dfd3",
-    "checkedAt": "2026-12-28T10:04:03.564Z",
-    "contactSheetPath": "/Volumes/T7/z6_Coding Projects/opengame-workspace/.diagnostics/playtests/vibe-startup/test-d844e050-9041-42e8-9f4a-77bbb950fb7f-1-sheet-5fb3ac56.jpg"
+    "checkedAt": "2026-12-28T11:10:38.015Z",
+    "contactSheetPath": "/Volumes/T7/z6_Coding Projects/opengame-workspace/.diagnostics/playtests/vibe-startup/test-e330c5bf-d149-49fe-96f3-e6d7a3f78f88-1-sheet-c4d215a9.jpg"
   }
 }

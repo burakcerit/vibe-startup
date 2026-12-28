@@ -173,16 +173,16 @@ let shake = 0, flashAmt = 0, flashColor = '255,255,255', camBattle = 0, tapReady
 let heroPop = 0, crowdPulse = 0, bossHit = 0, deployBeam = null, heroHop = 0;
 let gates = [], hazards = [], tokens = [], boss = null, debris = null;
 let armyShown = 0, lastArmyTxt = '', lastOdTxt = '', lastNextTxt = '', nextHintAt = 0, lastStreakTxt = '';
-const HERO_MAX = 2.2, LANE_X = 1.75, PLAYER_Z = 0.2, GATE_W = 3.2, GATE_H = 3.2, FIRST_GATE_Z = -15, GATE_GAP = 8.5;
+const HERO_MAX = 2.2, LANE_X = 1.75, PLAYER_Z = 0.2, GATE_W = 2.72, GATE_H = 2.92, FIRST_GATE_Z = -15, GATE_GAP = 8.5;
 const BATTLE_MS = 3.2, BOSS_FAR_Z = -46, BOSS_BATTLE_Z = -8.4;
 const gateZ = (i) => FIRST_GATE_Z - i * GATE_GAP;
 
 const THEMES = {
-  office:     { sky: 0x0c0a22, fog: 0x0c0a22, a: 0x4df3ff, b: 0xff5fa8, label: 'Office' },
-  server:     { sky: 0x06121c, fog: 0x06121c, a: 0x37f5c9, b: 0xff4f6e, label: 'Server room' },
-  datacenter: { sky: 0x120818, fog: 0x120818, a: 0xffc94a, b: 0x8d7bff, label: 'Datacenter' },
-  cloud:      { sky: 0x081428, fog: 0x081428, a: 0x7fe3ff, b: 0xffe28a, label: 'Cloud' },
-  ailab:      { sky: 0x160a1c, fog: 0x160a1c, a: 0xff7bf0, b: 0x6bffb0, label: 'AI lab' },
+  office:     { sky: 0x1c1612, fog: 0x1c1612, a: 0xffb38a, b: 0xff6a3d, label: 'Office' },
+  server:     { sky: 0x12161a, fog: 0x12161a, a: 0x9fd8c0, b: 0xf0b95a, label: 'Server room' },
+  datacenter: { sky: 0x1b1612, fog: 0x1b1612, a: 0xf0b95a, b: 0xff6a3d, label: 'Datacenter' },
+  cloud:      { sky: 0x121a21, fog: 0x121a21, a: 0xb9d4ee, b: 0x9fd8c0, label: 'Cloud' },
+  ailab:      { sky: 0x1b1419, fog: 0x1b1419, a: 0xe8a7c8, b: 0xf0b95a, label: 'AI lab' },
 };
 
 const termLevel = () => Math.max(0, Math.min(2, upgrades.term || 0));
@@ -259,7 +259,7 @@ function setLoadProgress(pct, label) {
 }
 function tickLoad() {
   const pct = loadTotal ? Math.round((loadDone / loadTotal) * 100) : 0;
-  setLoadProgress(pct, pct < 45 ? 'Loading 3D models' : pct < 90 ? 'Placing the office' : 'Compiling shaders');
+  setLoadProgress(pct, pct < 45 ? 'Loading models' : pct < 90 ? 'Filling the office' : 'Warming up');
 }
 function loadGLB(url, done) {
   loadTotal++;
@@ -277,11 +277,11 @@ function firstMaterial(obj) { let m = null; obj.traverse((o) => { if (!m && o.is
 
 async function loadAssets() {
   const fontsP = (document.fonts && document.fonts.load)
-    ? Promise.all([document.fonts.load('400 40px Bungee'), document.fonts.load('700 40px "Chakra Petch"'), document.fonts.load('600 40px "Chakra Petch"')]).catch(() => {})
+    ? Promise.all([document.fonts.load('800 40px "Bricolage Grotesque"'), document.fonts.load('700 40px "Bricolage Grotesque"'), document.fonts.load('600 40px "Instrument Sans"'), document.fonts.load('700 40px "Instrument Sans"')]).catch(() => {})
     : Promise.resolve();
   const jobs = [];
   const job = (url, done) => jobs.push(loadGLB(url, (g) => { done(g); loadDone++; tickLoad(); }));
-  setLoadProgress(0, 'Loading 3D models');
+  setLoadProgress(0, 'Loading models');
   for (const n of MINI_NAMES) job('./assets/models/mini/character-' + n + '.glb', (g) => { MK.mini[n] = g; });
   for (const kit of Object.keys(KIT_FILES)) for (const n of KIT_FILES[kit]) job('./assets/models/' + kit + '/' + n + '.glb', (g) => { MK.key[kit + '/' + n] = g; });
   loadTotal++;
@@ -293,8 +293,8 @@ async function loadAssets() {
       let base = null;
       for (const n of KIT_FILES[kit]) { const g = MK.key[kit + '/' + n]; if (g) { base = base || firstMaterial(g.scene); MK.kit[kit][n] = g; } }
       if (!base) continue;
-      base.roughness = 0.74; base.metalness = 0.02;
-      base.emissiveMap = base.map; base.emissive = new THREE.Color(0xffffff); base.emissiveIntensity = 0.2;
+      base.roughness = 0.8; base.metalness = 0.02;
+      base.emissiveMap = base.map; base.emissive = new THREE.Color(0xffffff); base.emissiveIntensity = 0.1;
       base.needsUpdate = true;
       KIT_MATS[kit] = base;
       for (const n of KIT_FILES[kit]) {
@@ -308,16 +308,16 @@ async function loadAssets() {
     let mb = null;
     for (const n of MINI_NAMES) { const g = MK.mini[n]; if (g) mb = mb || firstMaterial(g.scene); }
     if (mb) {
-      mb.roughness = 0.72; mb.metalness = 0.0;
-      mb.emissiveMap = mb.map; mb.emissive = new THREE.Color(0xffffff); mb.emissiveIntensity = 0.07;
+      mb.roughness = 0.78; mb.metalness = 0.0;
+      mb.emissiveMap = mb.map; mb.emissive = new THREE.Color(0xffffff); mb.emissiveIntensity = 0.05;
       mb.needsUpdate = true;
       MINI_MAT = mb;
       for (const n of MINI_NAMES) { const g = MK.mini[n]; if (g) g.scene.traverse((o) => { if (o.isMesh) { o.material = mb; o.frustumCulled = false; } }); }
     }
   }
   MK.ready = Object.keys(MK.mini).length > 0;
-  if (MK.ready && !bossMat) bossMat = tintKitMat('tower', 0xffeef8, 0xff2a78, 0.24);
-  if (KIT_MATS.factory && !tokenMat) tokenMat = tintKitMat('factory', 0xfff2c8, 0xffb020, 0.46);
+  if (MK.ready && !bossMat) bossMat = tintKitMat('tower', 0xffe9df, 0xff6a3d, 0.16);
+  if (KIT_MATS.factory && !tokenMat) tokenMat = tintKitMat('factory', 0xfff0d2, 0xf0b95a, 0.3);
 }
 function tintKitMat(kit, colorHex, emissiveHex, intensity) {
   const b = KIT_MATS[kit]; if (!b) return null;
@@ -371,39 +371,39 @@ function bakeKit(kit, items) {
 function makeGroundTexture() {
   const cv = document.createElement('canvas'); cv.width = cv.height = 256;
   const g = cv.getContext('2d');
-  g.fillStyle = '#070818'; g.fillRect(0, 0, 256, 256);
-  g.strokeStyle = 'rgba(96,170,255,0.13)'; g.lineWidth = 2;
+  g.fillStyle = '#1d1713'; g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = 'rgba(245,239,228,0.06)'; g.lineWidth = 2;
   for (let i = 64; i < 256; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(256, i); g.stroke(); }
-  g.strokeStyle = 'rgba(120,226,255,0.62)'; g.lineWidth = 5; g.shadowColor = '#4df3ff'; g.shadowBlur = 10;
-  g.strokeRect(3, 3, 250, 250);
+  g.strokeStyle = 'rgba(245,239,228,0.2)'; g.lineWidth = 4;
+  g.strokeRect(2, 2, 252, 252);
   const tex = new THREE.CanvasTexture(cv);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(9, 62); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   return tex;
 }
 
 function buildStaticWorld() {
-  scene.add(new THREE.HemisphereLight(0xbcd6ff, 0x2b1b54, 1.2));
-  const dir = new THREE.DirectionalLight(0xfff4e6, 1.55); dir.position.set(3.5, 9, 8); scene.add(dir);
-  const fill = new THREE.DirectionalLight(0x8090ff, 0.6); fill.position.set(-7, 5, -4); scene.add(fill);
-  const key = new THREE.PointLight(0xfff2e0, 26, 30, 1.3); key.position.set(0, 5.2, 6.5); scene.add(key);
-  heroLight = new THREE.PointLight(0x4df3ff, 3.0, 8, 1.8); heroLight.position.set(0, 2.4, 1.9); scene.add(heroLight);
-  bossLight = new THREE.PointLight(0xff4f9a, 30, 28, 1.4); bossLight.position.set(0, 5, -6); scene.add(bossLight);
+  scene.add(new THREE.HemisphereLight(0xfff1dd, 0x2c241d, 1.3));
+  const dir = new THREE.DirectionalLight(0xffe6c8, 1.85); dir.position.set(3.5, 9, 8); scene.add(dir);
+  const fill = new THREE.DirectionalLight(0xa9c0d0, 0.45); fill.position.set(-7, 5, -4); scene.add(fill);
+  const key = new THREE.PointLight(0xffe9d2, 20, 30, 1.3); key.position.set(0, 5.2, 6.5); scene.add(key);
+  heroLight = new THREE.PointLight(0xffb38a, 2.6, 8, 1.8); heroLight.position.set(0, 2.4, 1.9); scene.add(heroLight);
+  bossLight = new THREE.PointLight(0xff6a3d, 20, 28, 1.4); bossLight.position.set(0, 5, -6); scene.add(bossLight);
 
-  // neon grid floor
+  // matte studio floor with a printed grid
   groundTex = makeGroundTexture();
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(44, 250), new THREE.MeshBasicMaterial({ map: groundTex, color: 0x8ea4e6 }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(44, 250), new THREE.MeshBasicMaterial({ map: groundTex, color: 0xffffff }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, -82); scene.add(ground);
 
   // horizon ring
-  const ring = new THREE.Mesh(new THREE.RingGeometry(7.2, 7.85, 72), new THREE.MeshBasicMaterial({ color: 0xff5fa8, side: THREE.DoubleSide, transparent: true, opacity: 0.55, toneMapped: false, fog: false, depthWrite: false }));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(7.2, 7.85, 72), new THREE.MeshBasicMaterial({ color: 0xff6a3d, side: THREE.DoubleSide, transparent: true, opacity: 0.32, toneMapped: false, fog: false, depthWrite: false }));
   ring.position.set(0, 7.5, -64); scene.add(ring);
   horizonRing = ring;
 
-  // scrolling world group: neon rails live here; merged station/factory/tower props join it once models load
+  // scrolling world group: lane rails live here; merged station/factory/tower props join it once models load
   env = new THREE.Group(); scene.add(env);
-  const railGeo = new THREE.BoxGeometry(0.16, 0.12, 250);
-  railL = new THREE.Mesh(railGeo, new THREE.MeshBasicMaterial({ color: 0x4df3ff, toneMapped: false })); railL.position.set(-3.95, 0.2, -82); env.add(railL);
-  railR = new THREE.Mesh(railGeo, new THREE.MeshBasicMaterial({ color: 0xff5fa8, toneMapped: false })); railR.position.set(3.95, 0.2, -82); env.add(railR);
+  const railGeo = new THREE.BoxGeometry(0.12, 0.1, 250);
+  railL = new THREE.Mesh(railGeo, new THREE.MeshBasicMaterial({ color: 0xffb38a, toneMapped: true })); railL.position.set(-3.95, 0.16, -82); env.add(railL);
+  railR = new THREE.Mesh(railGeo, new THREE.MeshBasicMaterial({ color: 0xff6a3d, toneMapped: true })); railR.position.set(3.95, 0.16, -82); env.add(railR);
 
   // floating dust / speed motes
   const dp = new Float32Array(DUST_N * 3);
@@ -413,7 +413,7 @@ function buildStaticWorld() {
   }
   dustGeo = new THREE.BufferGeometry();
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dp, 3));
-  dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0x9fe8ff, size: 0.16, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true }));
+  dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xf5dcc8, size: 0.11, transparent: true, opacity: 0.4, depthWrite: false, sizeAttenuation: true }));
   dust.frustumCulled = false; scene.add(dust);
 }
 
@@ -504,9 +504,9 @@ function buildHero() {
     heroAnim = { mixer, actions, cur: '' };
     setHeroAnim('idle', 0);
   }
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.055, 8, 32), new THREE.MeshBasicMaterial({ color: 0x4df3ff, toneMapped: false, fog: false }));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.05, 8, 32), new THREE.MeshBasicMaterial({ color: 0xffb38a, toneMapped: false, fog: false }));
   ring.rotation.x = Math.PI / 2; ring.position.y = 0.07; g.add(ring);
-  const glow = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.055, 8, 40), new THREE.MeshBasicMaterial({ color: 0xffd24a, toneMapped: false, fog: false }));
+  const glow = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.055, 8, 40), new THREE.MeshBasicMaterial({ color: 0xf0b95a, toneMapped: false, fog: false }));
   glow.rotation.x = Math.PI / 2; glow.position.y = 0.1; glow.visible = false; g.add(glow);
   g.userData.ring = ring; g.userData.glow = glow;
   return g;
@@ -556,10 +556,10 @@ function buildBoss() {
   const g = new THREE.Group();
   const U = 1.62, U2 = 1.05, by = 0.95, mat = bossMat || KIT_MATS.tower;
   // base platform
-  const baseMat = new THREE.MeshStandardMaterial({ color: 0x1a1b3a, roughness: 0.42, metalness: 0.55, emissive: 0x2c0f3e, emissiveIntensity: 0.8 });
+  const baseMat = new THREE.MeshStandardMaterial({ color: 0x2b241e, roughness: 0.6, metalness: 0.2, emissive: 0x3a1c0e, emissiveIntensity: 0.35 });
   const p1 = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.5, 4.0), baseMat); p1.position.y = 0.25; g.add(p1);
   const p2 = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.45, 3.2), baseMat); p2.position.y = 0.72; g.add(p2);
-  const trimMat = new THREE.MeshBasicMaterial({ color: 0xff3d81, toneMapped: false, fog: false });
+  const trimMat = new THREE.MeshBasicMaterial({ color: 0xff6a3d, toneMapped: false, fog: false });
   const trim = new THREE.Mesh(new THREE.BoxGeometry(7.26, 0.07, 0.07), trimMat); trim.position.set(0, 0.5, 2.02); g.add(trim);
   const halo = new THREE.Mesh(new THREE.TorusGeometry(4.1, 0.07, 8, 48), trimMat); halo.rotation.x = Math.PI / 2; halo.position.y = 0.05; g.add(halo);
   // centre keep
@@ -583,13 +583,13 @@ function buildBoss() {
     addPiece(g, 'tower', 'tower-round-crystals', sx * 3.12, 0.5, 0.2, 1.1, sx * 0.5, mat);
   }
   // angry eyes on the keep
-  bossEyeMat = new THREE.MeshBasicMaterial({ color: 0xff3d81, toneMapped: false, fog: false });
+  bossEyeMat = new THREE.MeshBasicMaterial({ color: 0xff6a3d, toneMapped: false, fog: false });
   for (const sx of [-1, 1]) {
     const eye = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.2, 0.08), bossEyeMat);
     eye.position.set(sx * 0.34, by + 2.12 * U, 0.62 * U); eye.rotation.z = sx * -0.34; g.add(eye);
   }
   // PROD server LED matrix
-  const cols = [0xff3d81, 0xffc94a, 0x4df3ff, 0x9dff6b];
+  const cols = [0xff6a3d, 0xf0b95a, 0x7fd1b4, 0xf5efe4];
   const cells = [];
   for (let r = 0; r < 4; r++) for (let c = 0; c < 7; c++) cells.push({ r, c });
   bossLights = new THREE.InstancedMesh(new THREE.BoxGeometry(0.125, 0.125, 0.06), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), cells.length);
@@ -603,10 +603,10 @@ function buildBoss() {
   // PROD nameplate on the base
   const pcv = document.createElement('canvas'); pcv.width = 512; pcv.height = 192;
   const pg = pcv.getContext('2d');
-  pg.fillStyle = 'rgba(20,4,22,0.92)'; roundRectPath(pg, 6, 6, 500, 180, 40); pg.fill();
-  pg.lineWidth = 10; pg.strokeStyle = '#ff3d81'; pg.shadowColor = '#ff3d81'; pg.shadowBlur = 22; roundRectPath(pg, 10, 10, 492, 172, 36); pg.stroke(); pg.stroke();
-  pg.shadowColor = '#ff3d81'; pg.shadowBlur = 26; pg.fillStyle = '#ffe3ee'; pg.textAlign = 'center'; pg.textBaseline = 'middle';
-  pg.font = '400 118px ' + FONT_D; pg.fillText('PROD', 256, 104);
+  pg.fillStyle = 'rgba(23,20,15,0.94)'; roundRectPath(pg, 6, 6, 500, 180, 40); pg.fill();
+  pg.lineWidth = 10; pg.strokeStyle = '#ff6a3d'; roundRectPath(pg, 10, 10, 492, 172, 36); pg.stroke();
+  pg.fillStyle = '#f5efe4'; pg.textAlign = 'center'; pg.textBaseline = 'middle';
+  pg.font = '800 122px ' + FONT_D; pg.fillText('PROD', 256, 104);
   const ptex = new THREE.CanvasTexture(pcv); ptex.colorSpace = THREE.SRGBColorSpace;
   const plaque = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 1.0), new THREE.MeshBasicMaterial({ map: ptex, transparent: true, toneMapped: false, fog: false, depthWrite: false }));
   plaque.position.set(0, 1.02, 2.06); plaque.rotation.x = -0.5; plaque.renderOrder = 2; g.add(plaque);
@@ -619,7 +619,7 @@ function buildBoss() {
   // deploy beam: only lit during the clash
   const beam = new THREE.Mesh(
     new THREE.CylinderGeometry(0.5, 1.7, 17, 14, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0xff5fa8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false })
+    new THREE.MeshBasicMaterial({ color: 0xff6a3d, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false })
   );
   beam.position.set(0, 8.4, 2.15); beam.visible = false; g.add(beam); g.userData.beam = beam;
   g.position.set(0, 0, BOSS_FAR_Z);
@@ -629,8 +629,8 @@ function buildBoss() {
 const DEBRIS_N = 46;
 function buildDebris() {
   const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.36, 0.36, 0.36),
-    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.3, emissive: 0x2a1440, emissiveIntensity: 0.9 }), DEBRIS_N);
-  const cols = [0x8f6be8, 0xd9d6f2, 0xff7a45, 0xff3d81, 0xffc94a, 0x4df3ff];
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0.1, emissive: 0x2a160c, emissiveIntensity: 0.35 }), DEBRIS_N);
+  const cols = [0xc9b8a0, 0xf5efe4, 0xff6a3d, 0xb63a2f, 0xf0b95a, 0x1e6b56];
   for (let i = 0; i < DEBRIS_N; i++) { mesh.setColorAt(i, _c.setHex(cols[i % cols.length])); _m.makeScale(0, 0, 0); mesh.setMatrixAt(i, _m); }
   mesh.instanceColor.needsUpdate = true; mesh.frustumCulled = false; mesh.visible = false; scene.add(mesh);
   return { mesh, items: [], t: 0, active: 0 };
@@ -642,7 +642,7 @@ function buildParticles() {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
-  particles = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.3, vertexColors: true, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true }));
+  particles = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.26, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false, sizeAttenuation: true }));
   particles.frustumCulled = false; scene.add(particles);
 }
 let pCursor = 0;
@@ -679,8 +679,8 @@ function stepParticles(dt) {
 /* =====================================================================
    Gate, token and firewall visuals
    ===================================================================== */
-const FONT_D = 'Bungee, "Arial Black", ui-rounded, sans-serif';
-const FONT_B = '"Chakra Petch", "Arial Narrow", ui-rounded, sans-serif';
+const FONT_D = '"Bricolage Grotesque", "Arial Black", system-ui, sans-serif';
+const FONT_B = '"Instrument Sans", system-ui, sans-serif';
 let gatesGroup = null, tokenGroup = null, hazardGroup = null;
 let panelGeo = null, pillarGeo = null, beamGeo = null, frameMat = null;
 let goldMat = null, goldGlowMat = null, firewallTex = null, firewallMat = null, hazardRingMat = null;
@@ -695,40 +695,27 @@ function gateTex(op, trap, sub, hidden) {
   let t = texCache.get(key); if (t) return t;
   const cv = document.createElement('canvas'); cv.width = cv.height = 512;
   const g = cv.getContext('2d');
-  const c1 = trap ? '#ff7098' : '#48f5d8', c2 = trap ? '#ffb14a' : '#49b8ff';
-  g.save(); roundRectPath(g, 16, 16, 480, 480, 50); g.clip();
-  const bg = g.createLinearGradient(0, 0, 0, 512);
-  if (trap) { bg.addColorStop(0, 'rgba(52,6,30,0.92)'); bg.addColorStop(0.55, 'rgba(128,16,58,0.90)'); bg.addColorStop(1, 'rgba(255,52,104,0.94)'); }
-  else { bg.addColorStop(0, 'rgba(4,20,36,0.92)'); bg.addColorStop(0.55, 'rgba(8,62,84,0.90)'); bg.addColorStop(1, 'rgba(38,220,208,0.94)'); }
-  g.fillStyle = bg; g.fillRect(0, 0, 512, 512);
-  g.strokeStyle = trap ? 'rgba(255,170,190,0.10)' : 'rgba(160,255,245,0.10)'; g.lineWidth = 22;
-  for (let i = -512; i < 1024; i += 84) { g.beginPath(); g.moveTo(i, 512); g.lineTo(i + 512, 0); g.stroke(); }
-  const gl = g.createRadialGradient(256, 520, 20, 256, 520, 380);
-  gl.addColorStop(0, trap ? 'rgba(255,120,150,0.5)' : 'rgba(120,255,240,0.45)'); gl.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = gl; g.fillRect(0, 0, 512, 512);
+  // printed paper card: cream stock, one solid header band, ink type. No glow, no gradient.
+  const paper = '#f8f2e6', ink = '#17140f', band = hidden ? '#1b1916' : (trap ? '#b63a2f' : '#1e6b56');
+  roundRectPath(g, 10, 10, 492, 492, 46); g.fillStyle = paper; g.fill();
+  g.save(); roundRectPath(g, 10, 10, 492, 492, 46); g.clip();
+  g.fillStyle = band; g.fillRect(0, 0, 512, 132);
   g.restore();
-  g.save(); roundRectPath(g, 18, 18, 476, 476, 48); g.lineWidth = 16; g.strokeStyle = c1; g.shadowColor = c1; g.shadowBlur = 26; g.stroke(); g.stroke();
-  g.shadowBlur = 0; roundRectPath(g, 36, 36, 440, 440, 34); g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,0.26)'; g.stroke(); g.restore();
+  roundRectPath(g, 10, 10, 492, 492, 46); g.lineWidth = 12; g.strokeStyle = ink; g.stroke();
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = '400 44px ' + FONT_D; g.shadowColor = c1; g.shadowBlur = 14;
-  g.fillStyle = trap ? '#ffc2d3' : '#a8fff2';
-  g.fillText(hidden ? '???' : (trap ? 'TRAP' : 'BOOST'), 256, 96);
-  g.shadowBlur = 0;
-  g.fillStyle = trap ? 'rgba(255,160,185,0.35)' : 'rgba(140,250,240,0.35)'; g.fillRect(120, 132, 272, 4);
+  g.fillStyle = '#f8f2e6'; g.font = '700 50px ' + FONT_D;
+  g.fillText(hidden ? 'GATE' : (trap ? 'TRAP' : 'BOOST'), 256, 70);
   if (hidden) {
-    g.shadowColor = c2; g.shadowBlur = 46; g.fillStyle = '#f4fbff'; g.font = '400 250px ' + FONT_D;
-    g.fillText('?', 256, 292);
+    g.fillStyle = ink; g.font = '800 280px ' + FONT_D;
+    g.fillText('?', 256, 322);
   } else {
-    let fs = 172; g.font = '400 ' + fs + 'px ' + FONT_D;
-    while (g.measureText(op).width > 400 && fs > 90) { fs -= 10; g.font = '400 ' + fs + 'px ' + FONT_D; }
-    const ty = sub ? 248 : 310;
-    g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = 'rgba(8,6,26,0.72)'; g.shadowBlur = 0;
-    g.strokeText(op, 256, ty);
-    g.shadowColor = c1; g.shadowBlur = 24; g.fillStyle = trap ? '#ffe1ea' : '#e6fffb'; g.fillText(op, 256, ty);
-    g.shadowBlur = 0;
+    const fs = op.length <= 2 ? 196 : 150;
+    g.font = '800 ' + fs + 'px ' + FONT_D;
+    g.fillStyle = trap ? '#8e2a20' : '#143d35';
+    g.fillText(op, 256, sub ? 286 : 310);
     if (sub) {
-      g.font = '700 80px ' + FONT_B; g.fillStyle = trap ? '#ffd9a0' : '#ffd765'; g.shadowColor = trap ? '#ff9a4d' : '#ffb02e'; g.shadowBlur = 18;
-      g.fillText(sub, 256, 420);
+      g.fillStyle = ink; g.font = '700 82px ' + FONT_D;
+      g.fillText(sub, 256, 438);
     }
   }
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
@@ -739,40 +726,40 @@ function clearTexCache() { for (const t of texCache.values()) { try { t.dispose(
 function makeFirewallTexture() {
   const cv = document.createElement('canvas'); cv.width = cv.height = 256;
   const g = cv.getContext('2d');
-  g.fillStyle = 'rgba(255,40,80,0.14)'; g.fillRect(0, 0, 256, 256);
-  g.shadowColor = '#ff2a5f'; g.shadowBlur = 8;
-  for (let i = 0; i < 5; i++) {
-    g.strokeStyle = 'rgba(255,86,118,0.75)'; g.lineWidth = 2.5;
-    const y = 52 + i * 38; g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke();
+  g.fillStyle = 'rgba(182,58,47,0.2)'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 6; i++) {
+    g.strokeStyle = 'rgba(255,107,97,0.8)'; g.lineWidth = 6;
+    const y = 44 + i * 34; g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke();
   }
-  g.shadowBlur = 0;
-  for (let i = 0; i < 4; i++) { g.fillStyle = 'rgba(255,70,105,0.35)'; g.fillRect(34 + i * 62, 40, 3, 176); }
-  g.fillStyle = '#ff3b6e'; g.fillRect(0, 0, 256, 36); g.fillRect(0, 220, 256, 36);
-  g.fillStyle = '#1a0410';
+  for (let i = 0; i < 5; i++) { g.fillStyle = 'rgba(255,107,97,0.55)'; g.fillRect(26 + i * 52, 36, 4, 184); }
+  g.fillStyle = '#b63a2f'; g.fillRect(0, 0, 256, 34); g.fillRect(0, 222, 256, 34);
+  g.fillStyle = '#1a0d0b';
   for (let i = -40; i < 300; i += 32) {
-    g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 16, 0); g.lineTo(i + 4, 36); g.lineTo(i - 12, 36); g.closePath(); g.fill();
-    g.beginPath(); g.moveTo(i, 220); g.lineTo(i + 16, 220); g.lineTo(i + 4, 256); g.lineTo(i - 12, 256); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 16, 0); g.lineTo(i + 4, 34); g.lineTo(i - 12, 34); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(i, 222); g.lineTo(i + 16, 222); g.lineTo(i + 4, 256); g.lineTo(i - 12, 256); g.closePath(); g.fill();
   }
+  g.fillStyle = 'rgba(23,20,15,0.72)'; g.fillRect(18, 84, 220, 88);
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = '400 37px ' + FONT_D; g.shadowColor = '#ff2a5f'; g.shadowBlur = 16; g.fillStyle = '#ffe1e9';
-  g.fillText('FIREWALL', 128, 104);
-  g.font = '700 46px ' + FONT_B; g.fillText('403', 128, 156);
+  g.fillStyle = '#f8f2e6'; g.font = '700 34px ' + FONT_D;
+  g.fillText('OUTAGE', 128, 112);
+  g.font = '800 40px ' + FONT_D; g.fillStyle = '#ffb0a8';
+  g.fillText('-12%', 128, 150);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; return tex;
 }
 
 function initGateAssets() {
   panelGeo = new THREE.PlaneGeometry(GATE_W, GATE_H);
-  pillarGeo = new THREE.BoxGeometry(0.1, 3.6, 0.1);
-  beamGeo = new THREE.BoxGeometry(7.2, 0.1, 0.1);
-  frameMat = new THREE.MeshBasicMaterial({ color: 0x74e6ff, toneMapped: false, fog: false });
+  pillarGeo = new THREE.BoxGeometry(0.08, 3.24, 0.08);
+  beamGeo = new THREE.BoxGeometry(6.68, 0.08, 0.08);
+  frameMat = new THREE.MeshBasicMaterial({ color: 0xd9d0bf, toneMapped: false, fog: false });
   gatesGroup = new THREE.Group(); scene.add(gatesGroup);
   tokenGroup = new THREE.Group(); scene.add(tokenGroup);
   hazardGroup = new THREE.Group(); scene.add(hazardGroup);
-  goldMat = new THREE.MeshStandardMaterial({ color: 0xffc83a, metalness: 0.75, roughness: 0.25, emissive: 0xff9a00, emissiveIntensity: 0.9 });
-  goldGlowMat = new THREE.MeshBasicMaterial({ color: 0xffd24a, toneMapped: false, fog: false });
+  goldMat = new THREE.MeshStandardMaterial({ color: 0xf0b95a, metalness: 0.35, roughness: 0.45, emissive: 0x8f5a12, emissiveIntensity: 0.45 });
+  goldGlowMat = new THREE.MeshBasicMaterial({ color: 0xf0b95a, toneMapped: false, fog: false });
   firewallTex = makeFirewallTexture();
-  firewallMat = new THREE.MeshBasicMaterial({ map: firewallTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, fog: false });
-  hazardRingMat = new THREE.MeshBasicMaterial({ color: 0xff2a5f, toneMapped: false, fog: false });
+  firewallMat = new THREE.MeshBasicMaterial({ map: firewallTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false });
+  hazardRingMat = new THREE.MeshBasicMaterial({ color: 0xff6b61, toneMapped: false, fog: false });
 }
 
 function clearChildren(group) { if (!group) return; while (group.children.length) group.remove(group.children[0]); }
@@ -784,15 +771,11 @@ function buildGates() {
     if (!renderer || !MK.ready) return g;
     const grp = new THREE.Group(); grp.position.z = g.z;
     const fmat = frameMat.clone(); fmat.transparent = true; g.fmat = fmat;
-    for (const px of [-3.55, 0, 3.55]) { const p = new THREE.Mesh(pillarGeo, fmat); p.position.set(px, 1.8, 0); grp.add(p); }
-    const beam = new THREE.Mesh(beamGeo, fmat); beam.position.set(0, 3.56, 0); grp.add(beam);
-    for (const px of [-3.55, 3.55]) {
-      const cr = kitClone('tower', 'detail-crystal', KIT_MATS.tower);
-      if (cr) { cr.scale.setScalar(1.7); cr.position.set(px, 3.62, 0); cr.rotation.y = i * 0.7 + px; grp.add(cr); g.deco.push(cr); }
-    }
+    for (const px of [-3.36, 3.36]) { const p = new THREE.Mesh(pillarGeo, fmat); p.position.set(px, 1.62, 0); grp.add(p); }
+    const beam = new THREE.Mesh(beamGeo, fmat); beam.position.set(0, 3.24, 0); grp.add(beam);
     for (let lane = 0; lane < 2; lane++) {
-      const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false });
-      const mesh = new THREE.Mesh(panelGeo, mat); mesh.position.set(lane === 0 ? -1.78 : 1.78, 1.62, 0); mesh.renderOrder = 4; grp.add(mesh);
+      const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: true, side: THREE.DoubleSide, fog: false, toneMapped: false });
+      const mesh = new THREE.Mesh(panelGeo, mat); mesh.position.set(lane === 0 ? -1.74 : 1.74, 1.62, 0); mesh.renderOrder = 4; grp.add(mesh);
       g.panels.push({ mesh, mat, key: '' });
     }
     gatesGroup.add(grp); g.grp = grp;
@@ -845,8 +828,6 @@ function buildHazards() {
 function applyTheme(name) {
   curThemeName = THEMES[name] ? name : 'office';
   curTheme = THEMES[curThemeName];
-  root.style.setProperty('--accent', '#' + new THREE.Color(curTheme.a).getHexString());
-  root.style.setProperty('--accent2', '#' + new THREE.Color(curTheme.b).getHexString());
   if (!renderer) return;
   scene.background.set(curTheme.sky); scene.fog.color.set(curTheme.fog);
   railL.material.color.set(curTheme.a); railR.material.color.set(curTheme.b);
@@ -855,7 +836,7 @@ function applyTheme(name) {
   const ca = new THREE.Color(curTheme.a), cb = new THREE.Color(curTheme.b);
   for (const kit of ['space', 'factory']) {
     const m = KIT_MATS[kit]; if (!m) continue;
-    m.emissive.setRGB(1, 1, 1).lerp(ca, 0.35).lerp(cb, 0.12); m.emissiveIntensity = 0.2;
+    m.emissive.setRGB(1, 1, 1).lerp(ca, 0.2).lerp(cb, 0.06); m.emissiveIntensity = 0.1;
   }
 }
 
@@ -876,12 +857,12 @@ addEventListener('orientationchange', () => setTimeout(resize, 60));
    Renderer + world bootstrap
    ===================================================================== */
 if (canRender) {
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.06;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
   scene = new THREE.Scene(); scene.background = new THREE.Color(THEMES.office.sky); scene.fog = new THREE.Fog(THEMES.office.fog, 36, 98);
   camera = new THREE.PerspectiveCamera(58, 9 / 16, 0.1, 240); camera.position.set(0, 4.6, 8.2); camera.lookAt(0, 1.05, -4);
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  bloomPass = new UnrealBloomPass(new THREE.Vector2(360, 640), 0.34, 0.3, 0.9);
+  bloomPass = new UnrealBloomPass(new THREE.Vector2(360, 640), 0.16, 0.22, 0.94);
   composer.addPass(bloomPass);
   composer.addPass(new OutputPass());
   buildStaticWorld();
@@ -947,9 +928,9 @@ function updateHudLive(dt) {
 
   const odActive = overdriveActive();
   let odFrac = overdriveCharge, odTxt;
-  if (odActive) { odFrac = Math.max(0, (overdriveUntil - elapsed) / (OVERDRIVE_MS / 1000)); odTxt = 'Overdrive active · ' + Math.max(0, overdriveUntil - elapsed).toFixed(1) + 's'; }
-  else if (overdriveCharge >= 1) odTxt = 'Overdrive ready · tap or Q';
-  else odTxt = 'Overdrive ' + Math.round(overdriveCharge * 100) + '%';
+  if (odActive) { odFrac = Math.max(0, (overdriveUntil - elapsed) / (OVERDRIVE_MS / 1000)); odTxt = 'Momentum active · ' + Math.max(0, overdriveUntil - elapsed).toFixed(1) + 's'; }
+  else if (overdriveCharge >= 1) odTxt = 'Momentum ready · tap';
+  else odTxt = 'Momentum ' + Math.round(overdriveCharge * 100) + '%';
   odFill.style.width = Math.round(clamp(odFrac, 0, 1) * 100) + '%';
   if (odTxt !== lastOdTxt) {
     lastOdTxt = odTxt; odLabelEl.textContent = odTxt;
@@ -1015,12 +996,12 @@ function renderHome() {
   $('home-rank-fill').style.width = Math.round(r.pct * 100) + '%';
   $('home-goal').textContent = r.next
     ? 'Goal: clear ' + r.next.need + (r.next.need === 1 ? ' floor' : ' floors') + ' to reach ' + r.next.name + ' (+' + r.next.reward + ' credits).'
-    : 'Goal: you took it public. Chase a higher best army next.';
+    : 'Goal: you took it public. Chase a higher best team next.';
   $('home-best').textContent = fmt(best);
   $('home-top').textContent = String(save.highestCleared);
   $('home-runs').textContent = fmt(save.runs);
-  $('home-log').textContent = '> deploy --prod · ' + r.name.toLowerCase() + ' · ' + save.highestCleared + (save.highestCleared === 1 ? ' floor cleared · ' : ' floors cleared · ') + fmt(coins) + ' credits';
-  $('btn-play').innerHTML = icon('play') + '<span>Deploy</span>';
+  $('home-log').textContent = r.name + ' \u00b7 ' + save.highestCleared + (save.highestCleared === 1 ? ' floor cleared' : ' floors cleared') + ' \u00b7 ' + fmt(coins) + ' credits';
+  $('btn-play').innerHTML = icon('play') + '<span>Play</span>';
 }
 
 function upgradeEffectText(id, owned) {
@@ -1029,16 +1010,16 @@ function upgradeEffectText(id, owned) {
   const maxed = owned >= def.max;
   const pair = (a, b) => '<b>' + a + ' \u2192 ' + b + '</b>';
   switch (id) {
-    case 'seed': return 'Start crew ' + (maxed ? '<b>' + startArmyFor({ seed: owned }) + '</b> (max)' : pair(startArmyFor({ seed: owned }), startArmyFor({ seed: next })));
-    case 'coffee': return 'Overdrive start ' + (maxed ? '<b>' + Math.round(startOverdriveFor({ coffee: owned }) * 100) + '%</b> (max)' : pair(Math.round(startOverdriveFor({ coffee: owned }) * 100) + '%', Math.round(startOverdriveFor({ coffee: next }) * 100) + '%'));
+    case 'seed': return 'Start team ' + (maxed ? '<b>' + startArmyFor({ seed: owned }) + '</b> (max)' : pair(startArmyFor({ seed: owned }), startArmyFor({ seed: next })));
+    case 'coffee': return 'Momentum start ' + (maxed ? '<b>' + Math.round(startOverdriveFor({ coffee: owned }) * 100) + '%</b> (max)' : pair(Math.round(startOverdriveFor({ coffee: owned }) * 100) + '%', Math.round(startOverdriveFor({ coffee: next }) * 100) + '%'));
     case 'undo': return 'Rewinds per floor ' + (maxed ? '<b>' + undoCountFor({ undo: owned }) + '</b> (max)' : pair(undoCountFor({ undo: owned }), undoCountFor({ undo: next })));
     case 'term': {
-      const pct = (l) => (l === 0 ? '0%' : '-' + (20 * l) + '%');
-      return 'Trap loss ' + (maxed ? '<b>' + pct(owned) + '</b> (max)' : pair(pct(owned), pct(next)));
+      const pct = (l) => (20 * l) + '%';
+      return 'Trap losses cut ' + (maxed ? '<b>' + pct(owned) + '</b> (max)' : pair(pct(owned), pct(next)));
     }
     case 'docs': {
-      const lab = (l) => l >= 2 ? 'Both lanes, always' : l === 1 ? 'Selected lane, always' : 'Fades after floor 5';
-      return 'Previews: <b>' + lab(owned) + '</b>' + (maxed ? ' (max)' : ' \u2192 <b>' + lab(next) + '</b>');
+      const lab = (l) => l >= 2 ? 'Both lanes, always' : l === 1 ? 'Your lane, always' : 'Fades after floor 5';
+      return 'Gate previews: <b>' + lab(owned) + '</b>' + (maxed ? ' (max)' : ' \u2192 <b>' + lab(next) + '</b>');
     }
     case 'equity': return 'Floor credits ' + (maxed ? '<b>+' + (15 * owned) + '%</b> (max)' : pair('+' + (15 * owned) + '%', '+' + (15 * next) + '%'));
   }
@@ -1068,7 +1049,7 @@ function renderLab() {
     grid.appendChild(el);
   }
   const note = $('lab-note');
-  if (note && $('lab-credits')) note.textContent = 'Credits and upgrades carry across every shift. You have ' + fmt(coins) + ' credits and ' + UPGRADES.reduce((n, u) => n + (upgrades[u.id] || 0), 0) + ' upgrades owned.';
+  if (note && $('lab-credits')) note.textContent = 'You have ' + fmt(coins) + ' credits and ' + UPGRADES.reduce((n, u) => n + (upgrades[u.id] || 0), 0) + ' upgrades owned. Everything carries across shifts.';
 }
 
 function renderLadder(el) {
@@ -1087,7 +1068,7 @@ function renderRecords() {
   const ev = evaluateAchievements(save);
   $('rec-count').textContent = ev.count + ' / ' + ACHIEVEMENTS.length;
   const cells = [
-    ['Best army', fmt(best)], ['Floors cleared', fmt(save.highestCleared)], ['Credits earned', fmt(save.totalCoins)],
+    ['Best team', fmt(best)], ['Floors cleared', fmt(save.highestCleared)], ['Credits earned', fmt(save.totalCoins)],
     ['Daily wins', fmt(save.dailyWins)], ['Best streak', fmt(save.bestStreak)], ['Shifts started', fmt(save.runs)],
   ];
   $('rec-grid').innerHTML = cells.map((c) => '<div class="rec-cell"><span>' + c[0] + '</span><b>' + c[1] + '</b></div>').join('');
@@ -1115,6 +1096,7 @@ function resetProgress() {
   const keptSettings = { ...save.settings };
   save = normalizeSave(JSON.stringify({ settings: keptSettings }), 0);
   best = 0; coins = 0; upgrades = {}; paused = false; page = null; shiftEarned = 0; lastResult = null;
+  missions = makeMissions(1); missionCounters = blankCounters(); runTokens = 0; runFirewallHit = false; curStreak = 0; runBestStreak = 0; history = []; tokenBonus = 0;
   applySettings(); persist(); goHome();
   toast(icon('check') + '<span>Progress reset. Settings kept.</span>');
   return true;
@@ -1126,7 +1108,7 @@ function renderDaily() {
   $('daily-date').textContent = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   $('daily-seed').textContent = '#' + daySeed(key).toString(16).slice(-6).toUpperCase();
   const today = save.daily && save.daily.date === key ? save.daily : null;
-  $('daily-best').textContent = today && today.cleared ? fmt(today.score) + ' crew · cleared' : today && today.score ? fmt(today.score) + ' crew' : 'Not played yet';
+  $('daily-best').textContent = today && today.cleared ? fmt(today.score) + ' team · cleared' : today && today.score ? fmt(today.score) + ' team' : 'Not played yet';
   $('btn-daily-play').textContent = today && today.cleared ? 'Play daily floor again' : 'Play daily floor';
 }
 
@@ -1243,7 +1225,7 @@ function start() {
 function playDaily() {
   if (phase !== 'ready') return false;
   unlockAudio(); sfx('start');
-  shiftEarned = 0; page = null;
+  shiftEarned = 0; page = null; missionCounters = blankCounters(); runTokens = 0;
   beginFloor(0, { daily: dateKey() });
   setMusic('run');
   return true;
@@ -1332,27 +1314,27 @@ function passGate(g, lane) {
   const before = army;
   const od = overdriveActive();
   const after = gateResult(op, army, { term: termLevel(), overdrive: od });
-  history.push({ army: before, gate: g, charge: overdriveCharge });
+  history.push({ army: before, gate: g, charge: overdriveCharge, curStreak, runBestStreak, runFirewallHit, tokenBonus, runTokens, counters: { ...missionCounters } });
   army = after;
   gateIdx = Math.max(gateIdx, g.i + 1);
   if (!od) overdriveCharge = Math.min(1, overdriveCharge + OVERDRIVE_PER_GATE);
   g.flash = 1; g.fade = 1; g.trapPassed = trap && after < before;
   heroPop = 1; crowdPulse = 1; bumpArmy();
-  if (g.fmat) g.fmat.color.setHex(g.trapPassed ? 0xff5a8f : 0x74e6ff);
+  if (g.fmat) g.fmat.color.setHex(g.trapPassed ? 0xb63a2f : 0x1e6b56);
   if (trap && od) { /* overdrive shrugs the trap off: streak untouched */ }
   else if (after > before) { curStreak++; runBestStreak = Math.max(runBestStreak, curStreak); }
   else curStreak = 0;
   const fx = (lane === 0 ? -1.78 : 1.78) + g.offsetX;
   if (trap && after === before) {
-    burst(fx, 1.7, PLAYER_Z + 0.3, 16, 0xffd24a, 5); shake = Math.max(shake, 0.3); flash('255,210,74', 0.18);
-    sfx('gateGood', 0.6); popText(op + '  blocked', 'gold');
+    burst(fx, 1.7, PLAYER_Z + 0.3, 16, 0xf0b95a, 5); shake = Math.max(shake, 0.3); flash('240,185,90', 0.14);
+    sfx('gateGood', 0.6); popText(op + ' blocked', 'gold');
   } else if (after <= before) {
-    burst(fx, 1.7, PLAYER_Z + 0.3, 18, 0xff4d7d, 4.8); shake = Math.max(shake, 0.6); flash('255,70,110', 0.3);
+    burst(fx, 1.7, PLAYER_Z + 0.3, 18, 0xff6b61, 4.8); shake = Math.max(shake, 0.6); flash('255,107,97', 0.26);
     sfx('gateBad'); popText(op + ' → ' + after, 'red'); haptic(18);
   } else {
     const gain = Math.abs(after - before) >= Math.max(10, before * 0.3);
-    burst(fx, 1.7, PLAYER_Z + 0.3, gain ? 24 : 13, trap ? 0xffb45c : 0x4df3ff, gain ? 6.2 : 4.4);
-    shake = Math.max(shake, gain ? 0.5 : 0.22); flash('120,240,255', gain ? 0.22 : 0.1);
+    burst(fx, 1.7, PLAYER_Z + 0.3, gain ? 24 : 13, trap ? 0xf0b95a : 0xff8a5c, gain ? 6.2 : 4.4);
+    shake = Math.max(shake, gain ? 0.5 : 0.22); flash('255,170,130', gain ? 0.18 : 0.08);
     sfx('gateGood', clamp(gateIdx / Math.max(1, gates.length), 0, 1)); popText(op + ' → ' + after, gain ? 'cyan' : 'gold', !gain);
   }
   if (after <= 0) { loseNow(); return; }
@@ -1371,8 +1353,8 @@ function resolveHazard(h) {
   runFirewallHit = true;
   const before = army;
   army = applyHazard(army, TRAP_RATIO);
-  burst(hx, 1.3, PLAYER_Z + 0.3, 20, 0xff2a5f, 5.4); shake = Math.max(shake, 0.95); flash('255,40,80', 0.44); sfx('gateBad'); haptic(30);
-  popText('Firewall ' + before + ' → ' + army, 'red');
+  burst(hx, 1.3, PLAYER_Z + 0.3, 20, 0xff6b61, 5.4); shake = Math.max(shake, 0.95); flash('255,107,97', 0.36); sfx('gateBad'); haptic(30);
+  popText('Outage ' + before + ' → ' + army, 'red');
   if (army <= 0) { loseNow(); return; }
   refreshHUD();
 }
@@ -1384,16 +1366,16 @@ function resolveToken(t) {
   if (Math.abs(heroX - tx) < 1.15) {
     tokenBonus += 10; runTokens++; if (!(run && run.daily)) missionCounters.tokens = Math.max(missionCounters.tokens, runTokens);
     t.collected = true; t.fly = 0.001;
-    burst(tx, 1.1, PLAYER_Z + 0.3, 12, 0xffd24a, 4.2); sfx('coin'); popText('+10 ship it', 'gold', true); heroPop = Math.max(heroPop, 0.6);
+    burst(tx, 1.1, PLAYER_Z + 0.3, 12, 0xf0b95a, 4.2); sfx('coin'); popText('+10 bonus', 'gold', true); heroPop = Math.max(heroPop, 0.6);
     refreshHUD();
   } else if (t.grp) t.grp.visible = false;
 }
 
 function finalizeLoss() {
-  missionCounters.streak = Math.max(missionCounters.streak, runBestStreak);
   save.bestStreak = Math.max(save.bestStreak, runBestStreak);
   let added = 0;
   if (!(run && run.daily)) {
+    missionCounters.streak = Math.max(missionCounters.streak, runBestStreak);
     const before = JSON.stringify(missions);
     added += syncMissionProgress();
     if (before !== JSON.stringify(missions) && lastResult) lastResult.missionsDone = missions.filter((m) => m.done).map((m) => m.id);
@@ -1409,7 +1391,7 @@ function loseNow() {
   battle = false; phase = 'loss'; score = 0; newBest = false; endT = 0;
   lastResult = { win: false, noCrew: true, army: 0, incidents, bonus: 0, need: incidents, grade: null, reward: 0, streakBonus: 0, bestStreak: runBestStreak, daily: !!(run && run.daily) };
   finalizeLoss();
-  flash('255,60,100', 0.5); shake = 1.2; sfx('lose'); setMusic('lose'); popText('Crew wiped', 'red'); haptic(40);
+  flash('255,107,97', 0.4); shake = 1.2; sfx('lose'); setMusic('lose'); popText('Team wiped out', 'red'); haptic(40);
   if (!testing) overlayTimer = setTimeout(() => { if (phase === 'loss') { showLossOverlay(); updateScreens(); } }, 700);
   else { showLossOverlay(); updateScreens(); }
   refreshHUD();
@@ -1420,14 +1402,26 @@ function undoLastGate() {
   if (phase !== 'playing' || paused || battle || undoLeft <= 0 || !history.length) return false;
   const h = history.pop(), g = h.gate;
   army = h.army; overdriveCharge = h.charge; overdriveUntil = 0;
-  g.passed = false; g.flash = 0; g.z = -11; g.offsetX = 0; g.fade = 1; g.trapPassed = false;
+  curStreak = h.curStreak || 0; runBestStreak = h.runBestStreak || 0; runFirewallHit = !!h.runFirewallHit;
+  tokenBonus = h.tokenBonus || 0; runTokens = h.runTokens || 0; missionCounters = { ...blankCounters(), ...(h.counters || {}) };
+  g.passed = false; g.flash = 0; g.offsetX = 0; g.fade = 1; g.trapPassed = false;
+  // Put the undone gate back at the front of the queue and push everything behind it one slot back,
+  // so the next gate the player meets is the one they rewound.
+  const nextGate = gates[g.i + 1];
+  g.z = nextGate ? nextGate.z : PLAYER_Z - 6.2;
+  for (let k = g.i + 1; k < gates.length; k++) {
+    gates[k].z -= GATE_GAP;
+    if (gates[k].grp) gates[k].grp.position.z = gates[k].z;
+  }
+  for (const h of hazards) if (h.afterGate >= g.i) { h.z -= GATE_GAP; if (h.grp) h.grp.position.z = h.z; }
+  for (const t of tokens) if (t.afterGate >= g.i) { t.z -= GATE_GAP; if (t.grp) t.grp.position.z = t.z; }
   if (g.grp) {
     g.grp.visible = true; g.grp.position.set(0, 0, g.z); g.grp.scale.setScalar(1);
     for (const p of g.panels) { p.mat.opacity = 1; p.key = ''; }
-    if (g.fmat) { g.fmat.opacity = 1; g.fmat.color.setHex(0x74e6ff); }
+    if (g.fmat) { g.fmat.opacity = 1; g.fmat.color.setHex(0xd9d0bf); }
   }
-  gateIdx = g.i; undoLeft--; curStreak = 0;
-  sfx('undo'); popText('Rewind', 'cyan'); flash('160,220,255', 0.22); shake = Math.max(shake, 0.25);
+  gateIdx = g.i; undoLeft--;
+  sfx('undo'); popText('Rewind', 'cyan'); flash('245,239,228', 0.12); shake = Math.max(shake, 0.25);
   refreshHUD(); updateGateLabels();
   return true;
 }
@@ -1435,8 +1429,8 @@ function undoLastGate() {
 function activateOverdrive() {
   if (phase !== 'playing' || paused || battle || overdriveCharge < 1 || overdriveActive()) return false;
   overdriveCharge = 0; overdriveUntil = elapsed + OVERDRIVE_MS / 1000;
-  sfx('overdrive'); popText('Overdrive', 'gold'); flash('255,210,74', 0.32); shake = Math.max(shake, 0.4); heroPop = 1; crowdPulse = 1; haptic(15);
-  burst(heroX, 1.2, PLAYER_Z, 26, 0xffd24a, 6.5);
+  sfx('overdrive'); popText('Momentum', 'gold'); flash('240,185,90', 0.2); shake = Math.max(shake, 0.4); heroPop = 1; crowdPulse = 1; haptic(15);
+  burst(heroX, 1.2, PLAYER_Z, 26, 0xf0b95a, 6.5);
   for (const g of gates) if (!g.passed) for (const p of g.panels) p.key = '';
   refreshHUD(); return true;
 }
@@ -1444,7 +1438,7 @@ function activateOverdrive() {
 /* ---------- PROD battle ---------- */
 function startBattle() {
   battle = true; battleClock = 0; tapBonus = tokenBonus; tapReadyAt = 0; keyDir = 0; activePointer = null; bossHit = 0;
-  setMusic('battle'); shake = Math.max(shake, 0.7); flash('255,60,110', 0.24); haptic(20);
+  setMusic('battle'); shake = Math.max(shake, 0.7); flash('255,107,97', 0.16); haptic(20);
   refreshHUD();
 }
 function battleTap() {
@@ -1452,7 +1446,7 @@ function battleTap() {
   const now = performance.now();
   if (now - tapReadyAt < 55 || battleClock >= BATTLE_MS - 0.12) return;
   tapReadyAt = now; tapBonus += 1; sfx('tap'); bossHit = 1; heroPop = Math.max(heroPop, 0.5);
-  if (renderer) burst((Math.random() - 0.5) * 2.4, 1.6 + Math.random() * 3.2, boss.position.z + 1.1, 3, 0xffd24a, 5);
+  if (renderer) burst((Math.random() - 0.5) * 2.4, 1.6 + Math.random() * 3.2, boss.position.z + 1.1, 3, 0xf0b95a, 5);
   shake = Math.max(shake, 0.16);
   if (now - lastBossSfx > 110) { lastBossSfx = now; sfx('bossHit'); }
 }
@@ -1465,7 +1459,7 @@ function resolveBattle() {
   if (out.win) {
     const grade = gradeFor(out.survivors, incidents);
     const isDaily = !!(run && run.daily);
-    const base = floorReward(isDaily && run && run.config && run.config.index != null ? run.config.index : floor, out.survivors, grade, upgrades);
+    const base = floorReward(isDaily && run && run.config && run.config.index != null ? run.config.index : floor, out.survivors, grade, upgrades, isDaily && run && run.config ? run.config.reward : null);
     const sBonus = streakBonus(runBestStreak);
     const reward = (base + sBonus) * (isDaily ? 2 : 1);
     coins += reward; score = out.survivors;
@@ -1508,9 +1502,9 @@ function resolveBattle() {
     shiftEarned += gainedTotal;
     persist();
     shatterBoss();
-    if (renderer) burst(0, 3, boss ? boss.position.z + 1 : -8, 36, 0xffd24a, 8, 1.3);
-    flash('255,225,150', 0.4); shake = Math.max(shake, 0.8); heroHop = 1;
-    sfx('shatter'); sfx('win'); setMusic('win'); popText('Shipped', 'gold'); haptic(30);
+    if (renderer) burst(0, 3, boss ? boss.position.z + 1 : -8, 36, 0xf0b95a, 8, 1.3);
+    flash('240,185,90', 0.26); shake = Math.max(shake, 0.8); heroHop = 1;
+    sfx('shatter'); sfx('win'); setMusic('win'); popText('Cleared', 'gold'); haptic(30);
     updateWalletUI();
     if (!testing) overlayTimer = setTimeout(() => { if (phase === 'win') { showWinOverlay(); updateScreens(); } }, 780);
     else { showWinOverlay(); updateScreens(); }
@@ -1518,8 +1512,8 @@ function resolveBattle() {
     score = 0; newBest = false; phase = 'loss';
     lastResult = { win: false, army, incidents, bonus, survivors: 0, need: incidents - army - bonus, grade: null, reward: 0, streakBonus: 0, bestStreak: runBestStreak, daily: !!(run && run.daily) };
     finalizeLoss();
-    sfx('lose'); setMusic('lose'); shake = Math.max(shake, 1.3); flash('255,50,90', 0.5); popText('Prod wins', 'red'); haptic(40);
-    if (renderer) burst(0, 1.2, PLAYER_Z + 0.6, 26, 0xff4d7d, 6);
+    sfx('lose'); setMusic('lose'); shake = Math.max(shake, 1.3); flash('255,107,97', 0.36); popText('Prod wins', 'red'); haptic(40);
+    if (renderer) burst(0, 1.2, PLAYER_Z + 0.6, 26, 0xff6b61, 6);
     if (!testing) overlayTimer = setTimeout(() => { if (phase === 'loss') { showLossOverlay(); updateScreens(); } }, 820);
     else { showLossOverlay(); updateScreens(); }
   }
@@ -1570,10 +1564,12 @@ function buyUpgrade(id) {
 }
 function showWinOverlay() {
   if (!lastResult || !lastResult.win) return;
-  $('win-floor').textContent = lastResult.daily ? 'Daily challenge cleared' : 'Floor ' + (floor + 1) + ' cleared';
+  $('win-floor').textContent = lastResult.daily ? 'Daily challenge cleared' : (curTheme ? curTheme.label : 'Office') + ' \u00b7 Floor ' + (floor + 1);
+  $('win-title').textContent = lastResult.daily ? 'Daily cleared' : 'Floor cleared';
+  $('win-rank-line').classList.toggle('hidden', !!lastResult.daily);
   $('win-daily').classList.toggle('hidden', !lastResult.daily);
   const gradeEl = $('win-grade'); gradeEl.textContent = lastResult.grade;
-  gradeEl.style.setProperty('--gc', { S: '#ffd24a', A: '#7ff7ff', B: '#b9f27a', C: '#c9d4f0' }[lastResult.grade] || '#ffd24a');
+  gradeEl.style.setProperty('--gc', { S: '#8f5a12', A: '#1e6b56', B: '#3f5875', C: '#6b6458' }[lastResult.grade] || '#6b6458');
   $('win-surv').textContent = fmt(lastResult.survivors);
   $('win-coins').textContent = '+' + fmt(lastResult.reward);
   $('win-streak').textContent = '+' + fmt(lastResult.streakBonus);
@@ -1583,8 +1579,9 @@ function showWinOverlay() {
   $('win-rank-next').textContent = r.next ? 'Next: ' + r.next.name + ' at ' + r.next.need + (r.next.need === 1 ? ' floor' : ' floors') : 'Top of the ladder';
   $('win-rank-fill').style.width = Math.round(r.pct * 100) + '%';
   renderMissions($('win-missions'));
-  if (lastResult.daily) $('win-missions').classList.add('hidden');
+  $('win-missions').classList.toggle('hidden', !!lastResult.daily);
   $('btn-next').innerHTML = (lastResult.daily ? icon('home') : icon('play')) + '<span>' + (lastResult.daily ? 'Home' : 'Next floor') + '</span>';
+  $('btn-win-home').textContent = lastResult.daily ? 'Play again' : 'Home';
   updateScreens();
 }
 function showLossOverlay() {
@@ -1592,9 +1589,9 @@ function showLossOverlay() {
   const isDaily = !!res.daily;
   $('loss-floor').textContent = isDaily ? 'Daily challenge' : 'Floor ' + (floor + 1);
   $('loss-daily').classList.toggle('hidden', !isDaily);
-  $('loss-title').textContent = res.noCrew ? 'Crew wiped' : 'Prod wins this round';
+  $('loss-title').textContent = res.noCrew ? 'Team wiped out' : 'Prod wins this round';
   const line = $('loss-line');
-  if (res.noCrew) line.innerHTML = 'Your vibe coders hit <b>0</b> before reaching Prod. Pick growth gates!';
+  if (res.noCrew) line.innerHTML = 'Your team hit <b>0</b> before reaching Prod. Pick boost gates!';
   else line.innerHTML = 'Your <b>' + fmt(res.army + res.bonus) + '</b> power vs Prod\'s <b>' + fmt(res.incidents) + '</b>. You needed <b>+' + fmt(Math.max(1, res.need)) + '</b> more.';
   $('loss-army').textContent = fmt(res.army + res.bonus);
   $('loss-inc').textContent = fmt(res.incidents);
@@ -1602,7 +1599,8 @@ function showLossOverlay() {
   $('loss-bar-crew').style.width = Math.round(clamp((res.army + res.bonus) / maxV, 0, 1) * 100) + '%';
   $('loss-bar-inc').style.width = Math.round(clamp(res.incidents / maxV, 0, 1) * 100) + '%';
   $('loss-kept').textContent = fmt(res.earned || 0);
-  if (isDaily) { $('loss-missions').classList.add('hidden'); $('loss-missions').innerHTML = ''; } else renderMissions($('loss-missions'));
+  $('loss-missions').classList.toggle('hidden', isDaily);
+  if (isDaily) $('loss-missions').innerHTML = ''; else renderMissions($('loss-missions'));
   $('btn-retry').innerHTML = icon('play') + '<span>' + (isDaily ? 'Retry daily' : 'Retry floor') + '</span>';
   updateScreens();
 }
@@ -1682,7 +1680,7 @@ function updateCrowd(dt, inBattle, odActive) {
     const rx = clamp(heroX * 0.84, -0.92, 0.92) + slot.x + Math.sin(time * 3 + slot.p) * 0.1;
     const rz = PLAYER_Z + slot.z + Math.cos(time * 2.3 + slot.p) * 0.07 - (inBattle ? Math.abs(Math.sin(time * 5 + i * 0.7)) * 0.12 : 0);
     a.root.position.set(rx, hop, rz);
-    a.root.rotation.y = Math.sin(time * 2.2 + slot.p) * 0.24;
+    a.root.rotation.y = ((inBattle || cheer) ? Math.sin(time * 7 + slot.p) * 0.12 : Math.sin(time * 2.2 + slot.p) * 0.2);
     a.root.rotation.z = Math.sin(time * 6.5 + slot.p) * 0.07;
     const pulse = 1 + (crowdPulse > 0 ? crowdPulse * 0.07 * pop : 0);
     const s = sc * slot.s * (odActive ? 1.07 : 1) * pulse;
@@ -1713,7 +1711,7 @@ function updateBoss(dt) {
     boss.rotation.y = (battle ? Math.sin(time * 7) * 0.045 : Math.sin(time * 0.9) * 0.03) + hit * Math.sin(time * 70) * 0.025;
     boss.rotation.z = (battle ? Math.sin(time * 3.3) * 0.02 : Math.sin(time * 1.2) * 0.01) + hit * Math.sin(time * 88) * 0.05;
     const pulse = 0.8 + Math.sin(time * (battle ? 15 : 4)) * 0.2 + hit * 0.4;
-    if (bossEyeMat) bossEyeMat.color.setRGB(pulse, 0.16 * pulse, 0.42 * pulse);
+    if (bossEyeMat) bossEyeMat.color.setRGB(pulse, 0.38 * pulse, 0.2 * pulse);
     const breathe = 1 + (battle ? 0.02 * Math.sin(time * 9) : 0.01 * Math.sin(time * 1.6)) + hit * 0.045;
     boss.scale.setScalar(breathe);
     for (let i = 0; i < bossUfos.length; i++) {
@@ -1729,13 +1727,12 @@ function updateBoss(dt) {
       const on = battle && phase === 'playing';
       beam.visible = on;
       if (on) {
-        beam.material.opacity = (save.settings.reduceMotion ? 0.08 : 0.13) + 0.06 * Math.sin(time * 14);
+        beam.material.opacity = (save.settings.reduceMotion ? 0.04 : 0.07) + 0.03 * Math.sin(time * 14);
         beam.rotation.y += dt * 1.9;
       }
     }
   } else if (beam) beam.visible = false;
   if (bossLight) bossLight.position.set(0, 5.2, boss.position.z + 4.2);
-  if (horizonRing) horizonRing.rotation.z += dt * 0.12;
 }
 
 function updateCamera(dt) {
@@ -1789,7 +1786,7 @@ function updateVisuals(dt) {
       pos[i * 3 + 2] = d.z;
     }
     dustGeo.attributes.position.needsUpdate = true;
-    dust.material.opacity = odActive ? 0.92 : 0.55;
+    dust.material.opacity = odActive ? 0.7 : 0.4;
   }
 
   if (hero) {
@@ -1801,13 +1798,13 @@ function updateVisuals(dt) {
     hero.position.set(heroX, jump + battleHop, PLAYER_Z);
     const sy = 1 - pop * 0.11 + pop * 0.11 * 0;
     hero.scale.set(1 + pop * 0.07, sy * (1 - battleHop * 0.3), 1 + pop * 0.07);
-    hero.rotation.y = clamp(-heroVX * 0.05, -0.34, 0.34) + (battle ? Math.sin(time * 10) * 0.06 : 0);
+    hero.rotation.y = clamp(-heroVX * 0.05, -0.3, 0.3) + (battle ? Math.sin(time * 10) * 0.05 : 0);
     hero.rotation.z = clamp(-heroVX * 0.035, -0.24, 0.24) + (battle ? Math.sin(time * 13) * 0.035 : 0) + clamp(heroVX * 0.02, -0.14, 0.14);
     hero.rotation.x = clamp(heroVX * 0.012, -0.08, 0.08);
     const u = hero.userData;
     const od = overdriveActive();
     u.ring.scale.setScalar(1 + Math.sin(time * 8) * 0.05 + (od ? 0.35 : 0));
-    u.ring.material.color.setHex(od ? 0xffd24a : (curTheme ? curTheme.a : 0x4df3ff));
+    u.ring.material.color.setHex(od ? 0xf0b95a : (curTheme ? curTheme.a : 0xffb38a));
     u.glow.visible = od;
     if (od) u.glow.rotation.z += dt * 3.2;
     if (heroAnim && dt > 0) heroAnim.mixer.update(dt * (st === 'sprint' ? 1.12 : 1));
@@ -1827,7 +1824,7 @@ function updateVisuals(dt) {
     else if (g.grp.scale.x !== 1) g.grp.scale.setScalar(1);
     if (!g.passed && playing && !paused && g.z > -5.4 && g.z < -2.6) {
       const k = (g.z + 5.4) / 2.8;
-      g.grp.scale.setScalar(1 + k * 0.03 + Math.sin(time * 22) * 0.008 * k);
+      g.grp.scale.setScalar(1 + k * 0.02 + Math.sin(time * 16) * 0.004 * k);
     }
     if (g.passed && g.fade > 0) {
       g.fade = Math.max(0, g.fade - dt * 5.5);
@@ -1955,7 +1952,7 @@ function wireUI() {
   click('btn-daily-play', () => { if (!playDaily()) { /* phase guard */ } });
   click('btn-next', () => nextFloor());
   click('btn-win-lab', () => openPage('lab'));
-  click('btn-win-home', () => goHome());
+  click('btn-win-home', () => { if (phase === 'win' && lastResult && lastResult.daily) { sfx('click'); beginFloor(0, { daily: dateKey() }); setMusic('run'); } else goHome(); });
   click('btn-retry', () => retryFloor());
   click('btn-loss-home', () => goHome());
   click('btn-reset', () => { $('reset-actions').classList.add('hidden'); $('reset-confirm').classList.remove('hidden'); });
@@ -2012,9 +2009,14 @@ function runSelfTests() {
     passGate(gates[0], 0);
     ok('leftGateApplies', army === 18 && gates[0].passed === true && gateIdx === 1 && gates[0].ops[0] === '+8', 'army=' + army);
     passGate(gates[1], 1);
-    ok('rightGateApplies', army === 9 && gates[1].passed === true && gateIdx === 2, 'army=' + army);
+    ok('rightGateApplies', army === 36 && gates[1].passed === true && gateIdx === 2, 'army=' + army);
     ok('undoRewinds', undoLastGate() === true && army === 18 && gates[1].passed === false && gateIdx === 1 && undoLeft === 0, 'army=' + army);
     ok('undoBlockedWhenEmpty', undoLastGate() === false && army === 18, 'army=' + army);
+    restart(); start();
+    passGate(gates[0], 0); passGate(gates[1], 1);
+    const wipedUndo = undoLastGate();
+    ok('undoRestoresStreak', wipedUndo === true && army === 18 && curStreak === 1 && runBestStreak === 1 && gateIdx === 1 && gates[1].passed === false, 'army=' + army + ' streak=' + curStreak + ' best=' + runBestStreak);
+    ok('undoReordersGates', gates[1].z > gates[2].z && Math.abs((gates[2].z - gates[3].z) - GATE_GAP) < 0.01 && gates[1].z < -3, 'rewound gate leads: z1=' + gates[1].z.toFixed(1) + ' z2=' + gates[2].z.toFixed(1));
     ok('steerClamp', clamp(99, -HERO_MAX, HERO_MAX) === 2.2 && clamp(-99, -HERO_MAX, HERO_MAX) === -2.2, 'HERO_MAX=' + HERO_MAX);
     ok('previewBothEarly', gateLabelSpec(gates[3], 0).hidden === false && gateLabelSpec(gates[3], 0).showResult === true && gateLabelSpec(gates[3], 1).showResult === true, 'tutorial shows both lanes');
 
@@ -2022,7 +2024,7 @@ function runSelfTests() {
     ok('overdriveActivates', activateOverdrive() === true && overdriveActive() === true && overdriveCharge === 0, 'active=' + overdriveActive());
     passGate(gates[0], 1);
     ok('overdriveBlocksTrap', army === 100, 'army=' + army);
-    passGate(gates[1], 0);
+    passGate(gates[1], 1);
     ok('overdriveBoostsGrowth', army === 240, 'army=' + army + ' expected=240');
 
     restart(); start();
@@ -2075,7 +2077,7 @@ function runSelfTests() {
     ok('dailyDeterministic', rowsA === rowsB && run.rows.length === 9, 'rows=' + run.rows.length);
     save.daily = { date: '', score: 0, cleared: 0 }; save.dailyWins = 0; coins = 0; upgrades = {};
     beginFloor(0, { daily: dk }); army = 500; incidents = 0; battle = true; tapBonus = 0; resolveBattle();
-    ok('dailyDouble', phase === 'win' && lastResult.daily === true && lastResult.reward === (lastResult.base + lastResult.streakBonus) * 2 && save.daily.date === dk && save.daily.cleared === 1 && save.dailyWins === 1, 'reward=' + (lastResult && lastResult.reward));
+    ok('dailyDouble', phase === 'win' && lastResult.daily === true && lastResult.reward === (lastResult.base + lastResult.streakBonus) * 2 && lastResult.base === floorReward(3, 500, 'S', {}, 140) && save.daily.date === dk && save.daily.cleared === 1 && save.dailyWins === 1, 'reward=' + (lastResult && lastResult.reward) + ' base=' + (lastResult && lastResult.base));
 
     save.highestCleared = 5; goHome();
     ok('homeRank', $('home-rank').textContent === 'Seed' && $('home-top').textContent === '5' && $('btn-play').innerHTML.indexOf('<svg') >= 0, 'rank=' + $('home-rank').textContent);
@@ -2097,6 +2099,11 @@ function runSelfTests() {
     coins = 999; upgrades = { seed: 2 }; save.settings.music = false; save.best = 5000; best = 5000;
     resetProgress();
     ok('resetProgress', coins === 0 && Object.keys(upgrades).length === 0 && best === 0 && save.highestCleared === 0 && save.settings.music === false && phase === 'ready', 'coins=' + coins + ' music=' + save.settings.music);
+    ok('resetClearsMissions', missions.length === 3 && missions.every((m) => m.progress === 0 && !m.done) && missionCounters.floors === 0 && runTokens === 0, 'missions reset with progress');
+    restart(); start(); updateVisuals(0.016);
+    const hFace = hero && Math.abs(hero.rotation.y) < 0.6;
+    const cFace = crowdActors[0] && crowdActors[0].root.visible && Math.abs(crowdActors[0].root.rotation.y) < 0.6;
+    ok('facingPlayer', !!hFace && !!cFace && !!boss && Math.abs(boss.rotation.y) < 0.2, 'hero and crowd face the camera');
 
     start(); army = 50; passGate(gates[0], 0); restart();
     ok('restartResets', phase === 'ready' && battle === false && army === START_ARMY && floor === 0 && score === 0 && gates.length === 6 && gates.every((g) => !g.passed), 'phase=' + phase + ' army=' + army);

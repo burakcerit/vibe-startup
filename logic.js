@@ -1,14 +1,16 @@
-/* Vibe Startup: Survive Prod — pure rules (no DOM, no timers).
+/* Headcount — pure rules (no DOM, no timers).
    Loaded by index.html as an ES module and by Node for tests. */
 
 export const START_ARMY = 10;
 export const MAX_ARMY = 999;
 export const GATE_COUNT = 8; // fixed contract size used by the rule-observation module
 export const GATE_ROWS = GATE_COUNT;
-export const TRAP_RATIO = 0.12; // army share lost when a firewall hits the squad
+export const TRAP_RATIO = 0.12; // share lost when an outage hits the team
 export const UNDO_BASE = 1;
 export const OVERDRIVE_MS = 5500;
-export const OVERDRIVE_PER_GATE = 0.14;
+// 0.2 per gate means Momentum is reachable before the last gate on every floor:
+// floor 0 (6 gates) is charged after the 5th gate, with one reaction gate left.
+export const OVERDRIVE_PER_GATE = 0.2;
 
 /* ---------- operations ---------- */
 
@@ -37,9 +39,9 @@ export function applyOp(op, army) {
   return Math.floor(a / p.n);
 }
 
-// Gate result with upgrade/overdrive modifiers folded in.
+// Gate result with upgrade/Momentum modifiers folded in.
 // opts.overdrive: traps do nothing, growth gates get +20%.
-// opts.term: Term Sheet level (each level softens trap losses by 20%).
+// opts.term: Severance level (each level softens trap losses by 20%).
 export function gateResult(op, army, opts = {}) {
   const a = Math.max(0, Math.floor(Number(army) || 0));
   const base = applyOp(op, a);
@@ -96,12 +98,12 @@ export function floorConfig(floor) {
 /* ---------- upgrades ---------- */
 
 export const UPGRADES = [
-  { id: 'seed', name: 'Seed Round', desc: '+4 vibe coders at the start.', max: 3, costs: [60, 140, 280], icon: 'sprout' },
-  { id: 'coffee', name: 'Coffee Machine', desc: 'Start each floor with +30% SHIP IT charge.', max: 3, costs: [50, 110, 220], icon: 'coffee' },
-  { id: 'undo', name: 'Ctrl+Z Pro', desc: '+1 rewind per floor.', max: 2, costs: [80, 200], icon: 'undo' },
-  { id: 'term', name: 'Term Sheet', desc: 'Trap gates cost 20% less per level.', max: 2, costs: [90, 220], icon: 'doc' },
-  { id: 'docs', name: 'Clean Docs', desc: 'Keeps gate previews visible on harder floors.', max: 2, costs: [70, 190], icon: 'book' },
-  { id: 'equity', name: 'Equity', desc: '+15% stock options from every floor.', max: 2, costs: [100, 240], icon: 'equity' },
+  { id: 'seed', name: 'Head start', desc: 'Start each floor with 4 extra people.', max: 3, costs: [60, 140, 280], icon: 'sprout' },
+  { id: 'coffee', name: 'Espresso bar', desc: 'Start each floor with 30% more Momentum.', max: 3, costs: [50, 110, 220], icon: 'coffee' },
+  { id: 'undo', name: 'Rewind', desc: '+1 rewind per floor.', max: 2, costs: [80, 200], icon: 'undo' },
+  { id: 'term', name: 'Severance', desc: 'Trap gates cut 20% fewer people per level.', max: 2, costs: [90, 220], icon: 'doc' },
+  { id: 'docs', name: 'Roadmap', desc: 'Keeps gate projections visible on later floors.', max: 2, costs: [70, 190], icon: 'book' },
+  { id: 'equity', name: 'Profit share', desc: '+15% credits from every floor.', max: 2, costs: [100, 240], icon: 'equity' },
 ];
 
 export function upgradeCost(id, owned) {
@@ -133,15 +135,17 @@ export function previewMode(floor, upgrades = {}) {
 
 /* ---------- rows & runs ---------- */
 
+// Floor 0 teaches lane reading: eight rows of boost-vs-trap and mixed growth pairs.
+// The first six rows cap at 242 and gate the tutorial battle; all eight rows reach 564.
 export const TUTORIAL_ROWS = [
   ['+8', '-4'],
-  ['×2', '÷2'],
-  ['+12', '-10'],
+  ['÷2', '×2'],
+  ['-10', '+12'],
   ['×2', '+5'],
   ['+25', '÷2'],
-  ['×2', '-30'],
+  ['-30', '×2'],
   ['+40', '÷3'],
-  ['×2', '+15'],
+  ['÷3', '×2'],
 ];
 
 const ROW_POOL = [
@@ -182,6 +186,9 @@ export function makeRows(floor, count) {
     last = i;
     rows.push([...ROW_POOL[i]]);
   }
+  // Alternate which lane holds the growth gate. Without this, every generated
+  // floor put the boost on the left and holding left won without reading a gate.
+  for (const row of rows) if (rng() < 0.5) row.reverse();
   return rows;
 }
 
@@ -270,12 +277,13 @@ export function makeDailyRun(dateStr, upgrades = {}) {
   const start = startArmyFor(upgrades);
   const maxArmy = maxArmyPath(rows, start);
   const incidents = incidentTarget(maxArmy, cfg.bossRatio);
-  const slots = [];
-  for (let k = 1; k < rows.length - 1; k++) slots.push(k);
-  for (let i = slots.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [slots[i], slots[j]] = [slots[j], slots[i]]; }
-  const hazSlots = slots.slice(0, Math.min(cfg.hazards, slots.length)).sort((a, b) => a - b);
+  const hazPool = [];
+  for (let k = 1; k < rows.length - 1; k++) hazPool.push(k);
+  for (let i = hazPool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [hazPool[i], hazPool[j]] = [hazPool[j], hazPool[i]]; }
+  const hazSlots = hazPool.slice(0, Math.min(cfg.hazards, hazPool.length)).sort((a, b) => a - b);
   const hazards = hazSlots.map((afterGate) => ({ afterGate, gap: rng() < 0.5 ? 0 : 1 }));
-  const free = slots.filter((k) => hazSlots.indexOf(k) < 0);
+  const free = [];
+  for (let k = 0; k < rows.length - 1; k++) if (hazSlots.indexOf(k) < 0) free.push(k);
   for (let i = free.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [free[i], free[j]] = [free[j], free[i]]; }
   const tokens = free.slice(0, Math.min(cfg.tokens, free.length)).sort((a, b) => a - b).map((afterGate) => ({ afterGate, lane: rng() < 0.5 ? 0 : 1 }));
   return { floor: 0, theme: cfg.theme, config: cfg, rows, maxArmy, incidents, hazards, tokens, best: bestChoices(rows, start), start, preview: 'both', daily: dateStr };
@@ -310,12 +318,12 @@ export function streakBonus(streak) {
 }
 
 export const MISSION_DEFS = [
-  { id: 'floors', text: 'Clear 2 floors this shift', metric: 'floors', target: 2, reward: 60 },
-  { id: 'tokens', text: 'Collect 3 SHIP IT tokens', metric: 'tokens', target: 3, reward: 45 },
+  { id: 'floors', text: 'Clear 2 floors in one run', metric: 'floors', target: 2, reward: 60 },
+  { id: 'tokens', text: 'Collect 3 ship tokens in one run', metric: 'tokens', target: 3, reward: 45 },
   { id: 'streak', text: 'Build a 5-gate streak', metric: 'streak', target: 5, reward: 50 },
-  { id: 'clean', text: 'Clear a floor without a firewall hit', metric: 'clean', target: 1, reward: 55 },
+  { id: 'clean', text: 'Clear a floor without an outage hit', metric: 'clean', target: 1, reward: 55 },
   { id: 'gradeb', text: 'Clear a floor with grade B or better', metric: 'gradeB', target: 1, reward: 50 },
-  { id: 'crew', text: 'Finish a floor with 150+ crew', metric: 'crew', target: 150, reward: 65 },
+  { id: 'crew', text: 'Finish a floor with 150+ team', metric: 'crew', target: 150, reward: 65 },
 ];
 
 export function makeMissions(seed) {
@@ -340,17 +348,17 @@ export function syncMissions(missions, counters) {
 
 /* ---------- achievements, save data, migration ---------- */
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export const ACHIEVEMENTS = [
-  { id: 'first_ship', name: 'First deploy', desc: 'Clear floor 1', test: (c) => c.highestCleared >= 1 },
+  { id: 'first_ship', name: 'First ship', desc: 'Clear floor 1', test: (c) => c.highestCleared >= 1 },
   { id: 'streak5', name: 'Hot hand', desc: 'Build a 5-gate streak', test: (c) => c.bestStreak >= 5 },
-  { id: 'clean', name: 'Zero firewalls', desc: 'Clear a floor without touching a firewall', test: (c) => c.cleanFloors >= 1 },
-  { id: 'grade_s', name: 'S tier', desc: 'Clear a floor with grade S', test: (c) => c.sRanks >= 1 },
-  { id: 'daily_ship', name: 'Daily driver', desc: 'Win the daily challenge', test: (c) => c.dailyWins >= 1 },
-  { id: 'rich', name: 'War chest', desc: 'Earn 1,000 lifetime credits', test: (c) => c.totalCoins >= 1000 },
+  { id: 'clean', name: 'No outages', desc: 'Clear a floor without touching an outage', test: (c) => c.cleanFloors >= 1 },
+  { id: 'grade_s', name: 'Top grade', desc: 'Clear a floor with grade S', test: (c) => c.sRanks >= 1 },
+  { id: 'daily_ship', name: 'Daily win', desc: 'Win the daily challenge', test: (c) => c.dailyWins >= 1 },
+  { id: 'rich', name: 'War chest', desc: 'Earn 1,000 credits in total', test: (c) => c.totalCoins >= 1000 },
   { id: 'maxed', name: 'Fully staffed', desc: 'Max out every upgrade', test: (c) => UPGRADES.every((u) => (c.upgrades && c.upgrades[u.id] ? c.upgrades[u.id] : 0) >= u.max) },
-  { id: 'ipo', name: 'Take it public', desc: 'Reach IPO, 18 floors cleared', test: (c) => c.highestCleared >= 18 },
+  { id: 'ipo', name: 'Going public', desc: 'Reach IPO at 18 floors cleared', test: (c) => c.highestCleared >= 18 },
 ];
 
 export function evaluateAchievements(save) {
@@ -428,16 +436,18 @@ export function gradeFor(survivors, incidents) {
   return 'C';
 }
 
-export function floorReward(floor, survivors, grade, upgrades = {}) {
+export function floorReward(floor, survivors, grade, upgrades = {}, baseReward = null) {
   const cfg = floorConfig(floor);
   const mult = { S: 1.4, A: 1.2, B: 1.0, C: 0.8 }[grade] || 1;
   const equity = 1 + 0.15 * Math.max(0, Math.min(2, upgrades.equity || 0));
-  return Math.max(5, Math.round(((cfg.reward || 40) + Math.sqrt(Math.max(0, survivors)) * 4) * mult * equity));
+  const base = baseReward != null ? Math.max(0, Number(baseReward) || 0) : (cfg.reward || 40);
+  return Math.max(5, Math.round((base + Math.sqrt(Math.max(0, survivors)) * 4) * mult * equity));
 }
 
 /* ---------- full-run simulation (for balance tests) ---------- */
 
-// policy: 'best' | 'worst' | 'first' | 'second'; opts: { tapBonus } — hazards avoided, tokens collected.
+// policy: 'best' | 'worst' | 'first' | 'second'; opts: { tapBonus }.
+// Idealised balance path: assumes every outage is dodged and no ship tokens are picked up.
 export function simulateRun(floor, upgrades = {}, policy = 'best', opts = {}) {
   const run = makeRun(floor, upgrades);
   const term = Math.max(0, Math.min(2, upgrades.term || 0));
@@ -451,12 +461,12 @@ export function simulateRun(floor, upgrades = {}, policy = 'best', opts = {}) {
     else if (policy === 'first') lane = 0;
     else lane = 1;
     army = gateResult(row[lane], army, { term });
-    if (army <= 0) return { win: false, army: 0, passed, incidents: run.incidents, survivors: 0, run, grade: 'C', reason: 'No vibe coders left' };
+    if (army <= 0) return { win: false, army: 0, passed, incidents: run.incidents, survivors: 0, run, grade: 'C', reason: 'The team hit zero' };
     passed++;
   }
   const battle = battleOutcome(army, run.incidents, opts.tapBonus || 0);
   const grade = battle.win ? gradeFor(battle.survivors, run.incidents) : 'C';
-  return { win: battle.win, army, passed, incidents: run.incidents, survivors: battle.survivors, run, grade, reason: battle.win ? null : 'Not enough vibe coders' };
+  return { win: battle.win, army, passed, incidents: run.incidents, survivors: battle.survivors, run, grade, reason: battle.win ? null : 'Not enough team to beat Prod' };
 }
 
 /* ---------- self tests ---------- */
@@ -474,10 +484,10 @@ export function logicSelfTests() {
   ok('opKinds', isTrap('-8') && isTrap('÷2') && !isTrap('+8') && !isTrap('×2'), 'trap detection');
 
   ok('gateResultBase', gateResult('×2', 50) === 100 && gateResult('-30', 50) === 20, 'plain gate');
-  ok('gateResultTerm', gateResult('-30', 100, { term: 1 }) === 76 && gateResult('-30', 100, { term: 2 }) === 82, 'term sheet softens traps');
+  ok('gateResultTerm', gateResult('-30', 100, { term: 1 }) === 76 && gateResult('-30', 100, { term: 2 }) === 82, 'Severance softens traps');
   ok('gateResultOverdriveTrap', gateResult('-30', 100, { overdrive: true }) === 100, 'overdrive blocks trap loss');
   ok('gateResultOverdriveGood', gateResult('×2', 100, { overdrive: true }) === 240, 'overdrive boosts growth by 20%');
-  ok('hazardLoss', applyHazard(100) === 88 && applyHazard(5) === 4 && applyHazard(0) === 0, 'firewall takes 12%');
+  ok('hazardLoss', applyHazard(100) === 88 && applyHazard(5) === 4 && applyHazard(0) === 0, 'an outage takes 12%');
 
   ok('tutorialWin', maxArmyPath(TUTORIAL_ROWS) === 564, 'max reachable = ' + maxArmyPath(TUTORIAL_ROWS));
   ok('tutorialIncidents', incidentTarget(564, 0.52) === 293, 'incident target = ' + incidentTarget(564, 0.52));
@@ -501,10 +511,10 @@ export function logicSelfTests() {
   ok('lateTrapLoses', !battleOutcome(slip, run0.incidents).win && battleOutcome(preLast * 2, run0.incidents).win, 'floor 0 last-gate trap loses; clean gate wins');
 
   ok('previewModes', previewMode(0) === 'both' && previewMode(3) === 'selected' && previewMode(7) === 'none', 'tutorial both / mid selected / late none');
-  ok('previewDocs', previewMode(3, { docs: 2 }) === 'both' && previewMode(7, { docs: 1 }) === 'selected' && previewMode(7, { docs: 2 }) === 'both', 'clean docs upgrade');
-  ok('startArmyUpgrade', startArmyFor({ seed: 2 }) === 18 && startArmyFor({}) === 10, 'seed round');
-  ok('undoUpgrade', undoCountFor({}) === 1 && undoCountFor({ undo: 2 }) === 3, 'ctrl+z pro');
-  ok('overdriveUpgrade', startOverdriveFor({ coffee: 1 }) === 0.3 && startOverdriveFor({ coffee: 3 }) === 0.9, 'coffee machine');
+  ok('previewDocs', previewMode(3, { docs: 2 }) === 'both' && previewMode(7, { docs: 1 }) === 'selected' && previewMode(7, { docs: 2 }) === 'both', 'Roadmap upgrade');
+  ok('startArmyUpgrade', startArmyFor({ seed: 2 }) === 18 && startArmyFor({}) === 10, 'Head start upgrade');
+  ok('undoUpgrade', undoCountFor({}) === 1 && undoCountFor({ undo: 2 }) === 3, 'Rewind upgrade');
+  ok('overdriveUpgrade', startOverdriveFor({ coffee: 1 }) === 0.3 && startOverdriveFor({ coffee: 3 }) === 0.9, 'Espresso bar upgrade');
   ok('upgradeCosts', upgradeCost('seed', 0) === 60 && upgradeCost('seed', 3) === null && upgradeCost('undo', 1) === 200, 'shop pricing');
   ok('runDeterministic', JSON.stringify(makeRun(4, {}).rows) === JSON.stringify(makeRun(4, {}).rows), 'same floor = same run');
   ok('runShapes', [0, 1, 5, 12].every((f) => { const r = makeRun(f, {}); return r.rows.length === floorConfig(f).rows && r.hazards.length === floorConfig(f).hazards && r.incidents > 0; }), 'rows/hazards/incidents populated');
@@ -542,7 +552,7 @@ export function logicSelfTests() {
   ok('dailyVaries', JSON.stringify(d1.rows) !== JSON.stringify(d3.rows), 'next date = new gates');
   ok('dailyShape', d1.rows.length === 9 && d1.hazards.length === 2 && d1.tokens.length === 3 && d1.config.daily === true && d1.preview === 'both' && d1.daily === '2026-12-28', 'daily has 9 rows, 2 hazards, 3 tokens, both previews');
   const dsim = simulateRun(3, {}, 'best', {});
-  ok('dailyWinnable', maxArmyPath(d1.rows, d1.start) > 0 && battleOutcome(maxArmyPath(d1.rows, d1.start), d1.incidents).win && d1.best.length === 9, 'daily best path clears PROD');
+  ok('dailyWinnable', maxArmyPath(d1.rows, d1.start) > 0 && battleOutcome(maxArmyPath(d1.rows, d1.start), d1.incidents).win && d1.best.length === 9, 'daily best path clears Prod');
   ok('dailyHazardSlots', d1.hazards.every((h) => h.afterGate >= 1 && h.afterGate <= d1.rows.length - 2) && d1.tokens.every((t) => t.afterGate >= 0 && t.afterGate <= d1.rows.length - 2), 'daily hazards and tokens sit between gates');
   ok('makeRunDailyOpt', makeRun(0, {}, { daily: '2026-12-28' }).daily === '2026-12-28', 'makeRun forwards daily option');
   ok('dateKeyShape', /^\d{4}-\d{2}-\d{2}$/.test(dateKey(new Date(2026, 11, 28))), 'dateKey = local YYYY-MM-DD');
@@ -577,10 +587,30 @@ export function logicSelfTests() {
   const mig = normalizeSave('{"best":420,"credits":"75","upgrades":{"seed":9,"bogus":2,"undo":-3}}', 100);
   ok('saveMigrate', mig.v === SAVE_VERSION && mig.best === 420 && mig.credits === 75 && mig.upgrades.seed === 3 && mig.upgrades.bogus === undefined && mig.upgrades.undo === undefined, 'bad fields clamped, unknown upgrades dropped');
   const migLegacy = normalizeSave(null, 310);
-  ok('saveLegacyBest', migLegacy.best === 310 && migLegacy.v === 4 && migLegacy.settings.sound === true, 'v3 best score carries into v4 save');
+  ok('saveLegacyBest', migLegacy.best === 310 && migLegacy.v === SAVE_VERSION && migLegacy.settings.sound === true, 'legacy best score carries into current save');
   const migBroken = normalizeSave('{oops', 0);
-  ok('saveBrokenJson', migBroken.v === 4 && migBroken.credits === 0 && migBroken.highestCleared === 0 && Array.isArray(migBroken.daily ? [] : []), 'corrupt JSON falls back to defaults');
+  ok('saveBrokenJson', migBroken.v === SAVE_VERSION && migBroken.credits === 0 && migBroken.highestCleared === 0 && migBroken.settings.sound === true, 'corrupt JSON falls back to defaults');
   ok('upgradeEffectsStack', startArmyFor({ seed: 3 }) === 22 && undoCountFor({ undo: 2 }) === 3 && startOverdriveFor({ coffee: 2 }) === 0.6, 'upgrade totals combine');
+
+  // v5: Momentum is reachable before the last gate, boost lanes alternate, daily slots stay clean, daily reward has its own base
+  let momentumOk = true;
+  for (let f = 0; f < 30; f++) if ((floorConfig(f).rows - 1) * OVERDRIVE_PER_GATE < 1 - 1e-9) momentumOk = false;
+  ok('momentumBeforeLastGate', momentumOk && (floorConfig(0).rows - 1) * OVERDRIVE_PER_GATE >= 1, 'floor 0 charges Momentum by gate ' + Math.ceil(1 / OVERDRIVE_PER_GATE) + ' of ' + floorConfig(0).rows);
+  let laneLeft = 0, laneRight = 0, laneBalanced = true;
+  for (let f = 1; f < 30; f++) {
+    const r = makeRun(f, {}); let l = 0;
+    for (let i = 0; i < r.best.length; i++) if (r.best[i] === 0) l++;
+    if (l === 0 || l === r.best.length) laneBalanced = false;
+    if (r.best[0] === 0) laneLeft++; else laneRight++;
+  }
+  ok('boostLanesAlternate', laneBalanced && laneLeft >= 8 && laneRight >= 8, 'floors 1-29 first gate boost: left ' + laneLeft + ', right ' + laneRight + '; every floor mixes lanes');
+  const dSlots = (d) => d.tokens.every((t) => t.afterGate >= 0 && t.afterGate <= d.rows.length - 2) && d.hazards.every((h) => h.afterGate >= 1 && h.afterGate <= d.rows.length - 2) && d.tokens.every((t) => !d.hazards.some((h) => h.afterGate === t.afterGate));
+  let dailyOk = true, dailyStable = true;
+  for (let i = 0; i < 20; i++) { const d = makeDailyRun('2026-12-' + String(10 + i)); if (!dSlots(d)) dailyOk = false; }
+  const da = makeDailyRun('2026-12-28'), db = makeDailyRun('2026-12-28');
+  dailyStable = JSON.stringify(da.hazards) === JSON.stringify(db.hazards) && JSON.stringify(da.tokens) === JSON.stringify(db.tokens);
+  ok('dailySlotsClean', dailyOk && dailyStable, 'daily tokens and outages never overlap and sit between gates');
+  ok('dailyRewardBase', floorReward(3, 0, 'C', {}, 140) === 112 && floorReward(3, 100, 'S', {}, 140) === 252 && floorReward(3, 0, 'C', {}) === 72, 'daily reward uses its own 140 base');
 
   return checks;
 }

@@ -2,11 +2,11 @@ sdk.js is the OpenDesignGameSDK baseline adapter from nexu-io/opengame
 (https://github.com/nexu-io/opengame), licensed under the Apache License 2.0.
 The full license text is in LICENSE.
 
-Everything else in this folder (index.html, logic.js, assets/cover.png) is
-original work for Vibe Startup: Survive Prod.
+Everything else in this folder (index.html, game.js, logic.js, audio.js,
+assets/cover.png) is original work for Headcount.
 
 3D models in assets/models/ are by Kenney (https://kenney.nl) and released under
 CC0 1.0 Universal (public domain). See assets/models/CREDITS.md.
 
-Fonts in assets/fonts/ (Bungee, Chakra Petch) are licensed under the SIL Open
-Font License 1.1.
+Fonts in assets/fonts/ (Bricolage Grotesque, Instrument Sans) are licensed under
+the SIL Open Font License 1.1.
