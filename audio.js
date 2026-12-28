@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   let ctx = null, master = null, musBus = null, sfxBus = null, noiseBuf = null;
-  let _muted = false, unlocked = false, mode = '', step = 0, nextNoteT = 0, timer = 0;
+  let _muted = false, _musicOn = true, _fxOn = true, unlocked = false, mode = '', step = 0, nextNoteT = 0, timer = 0;
   const BPM = { menu: 88, run: 124, battle: 150, win: 132, lose: 76 };
   const SCALE = [0, 3, 5, 7, 10, 12, 15, 17];
   let intensity = 0;
@@ -145,7 +145,7 @@
     const s16 = 60 / (BPM[mode] || 110) / 4;
     while (nextNoteT < ctx.currentTime + 0.14) {
       if (nextNoteT < ctx.currentTime - 0.25) nextNoteT = ctx.currentTime + 0.03;
-      if (!_muted) scheduleStep(nextNoteT, step % 16);
+      if (!_muted && _musicOn) scheduleStep(nextNoteT, step % 16);
       step++; nextNoteT += s16;
     }
   }
@@ -167,18 +167,27 @@
     },
     setMuted(m) { _muted = !!m; if (master && ctx) master.gain.setTargetAtTime(_muted ? 0 : 0.9, ctx.currentTime, 0.02); return _muted; },
     toggleMuted() { return API.setMuted(!_muted); },
+    get musicOn() { return _musicOn; },
+    get fxOn() { return _fxOn; },
+    setMusicOn(on) {
+      _musicOn = !!on;
+      if (musBus && ctx) musBus.gain.setTargetAtTime(_musicOn && mode && !_muted ? (mode === 'menu' ? 0.26 : 0.34) : 0, ctx.currentTime, 0.04);
+      if (_musicOn && mode && ctx) { nextNoteT = ctx.currentTime + 0.05; startLoop(); }
+      return _musicOn;
+    },
+    setFxOn(on) { _fxOn = !!on; return _fxOn; },
     setIntensity(v) { intensity = Math.max(0, Math.min(1, Number(v) || 0)); },
     playMusic(m) {
       mode = m || '';
       if (!ctx) return;
       if (!mode) { if (musBus) musBus.gain.setTargetAtTime(0, now(), 0.05); return; }
-      if (musBus) musBus.gain.setTargetAtTime(mode === 'menu' ? 0.26 : 0.34, now(), 0.08);
+      if (musBus) musBus.gain.setTargetAtTime(!_musicOn || _muted ? 0 : (mode === 'menu' ? 0.26 : 0.34), now(), 0.08);
       step = 0; nextNoteT = now() + 0.06; startLoop();
       if (nextNoteT > ctx.currentTime + 0.4) nextNoteT = ctx.currentTime + 0.06;
     },
     sfx(name, arg) {
       const c = ensure();
-      if (!c || _muted) return;
+      if (!c || _muted || !_fxOn) return;
       if (c.state === 'suspended') { try { c.resume(); } catch (e) {} }
       const fn = SFX[name];
       if (fn) { try { fn(c.currentTime + 0.005, arg); } catch (e) {} }

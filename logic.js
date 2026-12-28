@@ -96,12 +96,12 @@ export function floorConfig(floor) {
 /* ---------- upgrades ---------- */
 
 export const UPGRADES = [
-  { id: 'seed', name: 'Seed Round', desc: '+4 vibe coders at the start.', max: 3, costs: [60, 140, 280], icon: '🌱' },
-  { id: 'coffee', name: 'Coffee Machine', desc: 'Start each floor with +30% SHIP IT charge.', max: 3, costs: [50, 110, 220], icon: '☕' },
-  { id: 'undo', name: 'Ctrl+Z Pro', desc: '+1 rewind per floor.', max: 2, costs: [80, 200], icon: '↩️' },
-  { id: 'term', name: 'Term Sheet', desc: 'Trap gates cost 20% less per level.', max: 2, costs: [90, 220], icon: '📄' },
-  { id: 'docs', name: 'Clean Docs', desc: 'Keeps gate previews visible on harder floors.', max: 2, costs: [70, 190], icon: '📚' },
-  { id: 'equity', name: 'Equity', desc: '+15% stock options from every floor.', max: 2, costs: [100, 240], icon: '📈' },
+  { id: 'seed', name: 'Seed Round', desc: '+4 vibe coders at the start.', max: 3, costs: [60, 140, 280], icon: 'sprout' },
+  { id: 'coffee', name: 'Coffee Machine', desc: 'Start each floor with +30% SHIP IT charge.', max: 3, costs: [50, 110, 220], icon: 'coffee' },
+  { id: 'undo', name: 'Ctrl+Z Pro', desc: '+1 rewind per floor.', max: 2, costs: [80, 200], icon: 'undo' },
+  { id: 'term', name: 'Term Sheet', desc: 'Trap gates cost 20% less per level.', max: 2, costs: [90, 220], icon: 'doc' },
+  { id: 'docs', name: 'Clean Docs', desc: 'Keeps gate previews visible on harder floors.', max: 2, costs: [70, 190], icon: 'book' },
+  { id: 'equity', name: 'Equity', desc: '+15% stock options from every floor.', max: 2, costs: [100, 240], icon: 'equity' },
 ];
 
 export function upgradeCost(id, owned) {
@@ -211,7 +211,8 @@ export function incidentTarget(maxArmy, ratio) {
   return Math.max(1, Math.round(maxArmy * ratio));
 }
 
-export function makeRun(floor, upgrades = {}) {
+export function makeRun(floor, upgrades = {}, opts = {}) {
+  if (opts && opts.daily) return makeDailyRun(opts.daily, upgrades);
   const cfg = floorConfig(floor);
   const rows = makeRows(cfg.index, cfg.rows);
   const start = startArmyFor(upgrades);
@@ -235,6 +236,177 @@ export function makeRun(floor, upgrades = {}) {
     for (const afterGate of slots.slice(0, Math.min(cfg.tokens, slots.length)).sort((a, b) => a - b)) tokens.push({ afterGate, lane: rng() < 0.5 ? 0 : 1 });
   }
   return { floor: cfg.index, theme: cfg.theme, config: cfg, rows, maxArmy, incidents, hazards, tokens, best: bestChoices(rows, start), start, preview: previewMode(cfg.index, upgrades) };
+}
+
+/* ---------- daily challenge (same gates for everyone on a date) ---------- */
+
+export function dateKey(d = new Date()) {
+  const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, '0'), day = String(d.getDate()).padStart(2, '0');
+  return y + '-' + m + '-' + day;
+}
+
+export function daySeed(dateStr) {
+  let h = 2166136261;
+  const s = String(dateStr || '');
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
+export function makeDailyRun(dateStr, upgrades = {}) {
+  const seed = daySeed(dateStr);
+  const rng = mulberry32(seed);
+  const cfg = { index: 3, theme: 'datacenter', rows: 9, speed: 8.7, sway: 0.5, hazards: 2, tokens: 3, bossRatio: 0.54, reward: 140, daily: true };
+  const openers = [['+8', '-4'], ['×2', '÷2'], ['+12', '-10'], ['+25', '÷2'], ['+6', '-8'], ['×3', '÷3']];
+  const rows = [[...openers[Math.floor(rng() * openers.length)]]];
+  let last = -1;
+  while (rows.length < cfg.rows) {
+    let i = Math.floor(rng() * ROW_POOL.length);
+    if (i === last) i = (i + 1 + Math.floor(rng() * (ROW_POOL.length - 1))) % ROW_POOL.length;
+    last = i;
+    const r = [...ROW_POOL[i]];
+    if (rng() < 0.5) r.reverse();
+    rows.push(r);
+  }
+  const start = startArmyFor(upgrades);
+  const maxArmy = maxArmyPath(rows, start);
+  const incidents = incidentTarget(maxArmy, cfg.bossRatio);
+  const slots = [];
+  for (let k = 1; k < rows.length - 1; k++) slots.push(k);
+  for (let i = slots.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [slots[i], slots[j]] = [slots[j], slots[i]]; }
+  const hazSlots = slots.slice(0, Math.min(cfg.hazards, slots.length)).sort((a, b) => a - b);
+  const hazards = hazSlots.map((afterGate) => ({ afterGate, gap: rng() < 0.5 ? 0 : 1 }));
+  const free = slots.filter((k) => hazSlots.indexOf(k) < 0);
+  for (let i = free.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [free[i], free[j]] = [free[j], free[i]]; }
+  const tokens = free.slice(0, Math.min(cfg.tokens, free.length)).sort((a, b) => a - b).map((afterGate) => ({ afterGate, lane: rng() < 0.5 ? 0 : 1 }));
+  return { floor: 0, theme: cfg.theme, config: cfg, rows, maxArmy, incidents, hazards, tokens, best: bestChoices(rows, start), start, preview: 'both', daily: dateStr };
+}
+
+/* ---------- startup ranks, credits bonus, missions ---------- */
+
+export const RANKS = [
+  { id: 'side', name: 'Side project', need: 0, reward: 0 },
+  { id: 'garage', name: 'Garage', need: 1, reward: 80 },
+  { id: 'preseed', name: 'Pre-seed', need: 3, reward: 120 },
+  { id: 'seed', name: 'Seed', need: 5, reward: 180 },
+  { id: 'seriesa', name: 'Series A', need: 8, reward: 260 },
+  { id: 'seriesb', name: 'Series B', need: 11, reward: 360 },
+  { id: 'unicorn', name: 'Unicorn', need: 14, reward: 500 },
+  { id: 'ipo', name: 'IPO', need: 18, reward: 800 },
+];
+
+// cleared = floors cleared across the career so far.
+export function rankInfo(cleared) {
+  const c = Math.max(0, Math.floor(Number(cleared) || 0));
+  let idx = 0;
+  for (let i = 0; i < RANKS.length; i++) if (c >= RANKS[i].need) idx = i;
+  const cur = RANKS[idx], next = RANKS[idx + 1] || null;
+  const into = c - cur.need;
+  const span = next ? next.need - cur.need : 0;
+  return { index: idx, id: cur.id, name: cur.name, need: cur.need, cleared: c, next: next ? { name: next.name, need: next.need, reward: next.reward } : null, into, span, pct: next ? Math.min(1, into / span) : 1 };
+}
+
+export function streakBonus(streak) {
+  return Math.min(100, Math.max(0, Math.floor(Number(streak) || 0)) * 4);
+}
+
+export const MISSION_DEFS = [
+  { id: 'floors', text: 'Clear 2 floors this shift', metric: 'floors', target: 2, reward: 60 },
+  { id: 'tokens', text: 'Collect 3 SHIP IT tokens', metric: 'tokens', target: 3, reward: 45 },
+  { id: 'streak', text: 'Build a 5-gate streak', metric: 'streak', target: 5, reward: 50 },
+  { id: 'clean', text: 'Clear a floor without a firewall hit', metric: 'clean', target: 1, reward: 55 },
+  { id: 'gradeb', text: 'Clear a floor with grade B or better', metric: 'gradeB', target: 1, reward: 50 },
+  { id: 'crew', text: 'Finish a floor with 150+ crew', metric: 'crew', target: 150, reward: 65 },
+];
+
+export function makeMissions(seed) {
+  const rng = mulberry32((Number(seed) >>> 0) ^ 0x5bd1e995);
+  const rest = MISSION_DEFS.filter((m) => m.id !== 'floors');
+  for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+  return [MISSION_DEFS[0], rest[0], rest[1]].map((m) => ({ id: m.id, text: m.text, metric: m.metric, target: m.target, reward: m.reward, progress: 0, done: false }));
+}
+
+export function syncMissions(missions, counters) {
+  const newlyDone = [];
+  const list = (missions || []).map((m) => {
+    const raw = Math.max(0, Math.floor(Number(counters && counters[m.metric]) || 0));
+    const progress = Math.min(m.target, raw);
+    const done = progress >= m.target;
+    const justDone = done && !m.done;
+    if (justDone) newlyDone.push({ id: m.id, text: m.text, reward: m.reward });
+    return { ...m, progress, done, justDone };
+  });
+  return { list, newlyDone };
+}
+
+/* ---------- achievements, save data, migration ---------- */
+
+export const SAVE_VERSION = 4;
+
+export const ACHIEVEMENTS = [
+  { id: 'first_ship', name: 'First deploy', desc: 'Clear floor 1', test: (c) => c.highestCleared >= 1 },
+  { id: 'streak5', name: 'Hot hand', desc: 'Build a 5-gate streak', test: (c) => c.bestStreak >= 5 },
+  { id: 'clean', name: 'Zero firewalls', desc: 'Clear a floor without touching a firewall', test: (c) => c.cleanFloors >= 1 },
+  { id: 'grade_s', name: 'S tier', desc: 'Clear a floor with grade S', test: (c) => c.sRanks >= 1 },
+  { id: 'daily_ship', name: 'Daily driver', desc: 'Win the daily challenge', test: (c) => c.dailyWins >= 1 },
+  { id: 'rich', name: 'War chest', desc: 'Earn 1,000 lifetime credits', test: (c) => c.totalCoins >= 1000 },
+  { id: 'maxed', name: 'Fully staffed', desc: 'Max out every upgrade', test: (c) => UPGRADES.every((u) => (c.upgrades && c.upgrades[u.id] ? c.upgrades[u.id] : 0) >= u.max) },
+  { id: 'ipo', name: 'Take it public', desc: 'Reach IPO, 18 floors cleared', test: (c) => c.highestCleared >= 18 },
+];
+
+export function evaluateAchievements(save) {
+  const unlocked = { ...((save && save.achievements) || {}) };
+  const gained = [];
+  for (const a of ACHIEVEMENTS) {
+    if (!unlocked[a.id] && a.test(save || {})) { unlocked[a.id] = true; gained.push({ id: a.id, name: a.name, desc: a.desc }); }
+  }
+  return {
+    unlocked, gained,
+    list: ACHIEVEMENTS.map((a) => ({ id: a.id, name: a.name, desc: a.desc, unlocked: !!unlocked[a.id] })),
+    count: ACHIEVEMENTS.filter((a) => unlocked[a.id]).length,
+  };
+}
+
+export function defaultSave() {
+  return {
+    v: SAVE_VERSION, best: 0, credits: 0, upgrades: {}, highestCleared: 0, runs: 0, bestStreak: 0,
+    sRanks: 0, cleanFloors: 0, dailyWins: 0, totalCoins: 0, tokensCollected: 0,
+    daily: { date: '', score: 0, cleared: 0 }, achievements: {},
+    settings: { sound: true, fx: true, music: true, haptics: true, reduceMotion: false }, log: '',
+  };
+}
+
+export function normalizeUpgrades(u) {
+  const out = {};
+  if (!u || typeof u !== 'object') return out;
+  for (const def of UPGRADES) {
+    const n = Math.max(0, Math.min(def.max, Math.floor(Number(u[def.id]) || 0)));
+    if (n > 0) out[def.id] = n;
+  }
+  return out;
+}
+
+export function normalizeSave(raw, legacyBest = 0) {
+  let s = raw;
+  if (typeof s === 'string') { try { s = JSON.parse(s); } catch { s = null; } }
+  if (!s || typeof s !== 'object') s = {};
+  const base = defaultSave();
+  const out = { ...base, ...s };
+  out.v = SAVE_VERSION;
+  const legacy = Math.max(0, Math.floor(Number(legacyBest) || 0));
+  out.best = Math.max(0, Math.floor(Number(out.best) || 0), legacy);
+  out.credits = Math.max(0, Math.floor(Number(out.credits) || 0));
+  out.upgrades = normalizeUpgrades(out.upgrades);
+  for (const k of ['highestCleared', 'runs', 'bestStreak', 'sRanks', 'cleanFloors', 'dailyWins', 'totalCoins', 'tokensCollected']) {
+    out[k] = Math.max(0, Math.floor(Number(out[k]) || 0));
+  }
+  const d = s.daily && typeof s.daily === 'object' ? s.daily : {};
+  out.daily = { date: typeof d.date === 'string' ? d.date : '', score: Math.max(0, Math.floor(Number(d.score) || 0)), cleared: Math.max(0, Math.floor(Number(d.cleared) || 0)) };
+  out.achievements = s.achievements && typeof s.achievements === 'object' ? { ...s.achievements } : {};
+  const st = s.settings && typeof s.settings === 'object' ? s.settings : {};
+  out.settings = { ...base.settings, ...st };
+  for (const k of Object.keys(base.settings)) out.settings[k] = typeof st[k] === 'boolean' ? st[k] : base.settings[k];
+  if (typeof out.log !== 'string') out.log = '';
+  return out;
 }
 
 /* ---------- battle, grade, rewards ---------- */
@@ -354,6 +526,61 @@ export function logicSelfTests() {
   ok('referenceRouteWins', route.length >= 2 && last.result === 'win', 'reference route ends in win');
   const idle = setup({}, ['player-1']);
   ok('idleNotWin', idle.result === null && !isGameOver(idle).over, 'idle state never wins');
+
+  // v4: solvability, daily, ranks, missions, achievements, save migration
+  let growthEveryRow = true;
+  for (let f = 0; f < 30; f++) {
+    const r = makeRun(f, {});
+    for (const row of r.rows) if (isTrap(row[0]) && isTrap(row[1])) growthEveryRow = false;
+    if (r.maxArmy <= r.start) growthEveryRow = false;
+  }
+  ok('everyRowHasGrowth', growthEveryRow, 'floors 0-29: every row has a growth gate and max army grows');
+  ok('runFloorsWinnableUpgraded', [0, 3, 6, 9, 12, 18, 25].every((f) => simulateRun(f, { seed: 3, term: 2 }, 'best').win), 'upgraded perfect runs win through floor 25');
+
+  const d1 = makeDailyRun('2026-12-28', {}), d2 = makeDailyRun('2026-12-28', {}), d3 = makeDailyRun('2026-12-29', {});
+  ok('dailyDeterministic', JSON.stringify(d1.rows) === JSON.stringify(d2.rows) && d1.incidents === d2.incidents, 'same date = same daily');
+  ok('dailyVaries', JSON.stringify(d1.rows) !== JSON.stringify(d3.rows), 'next date = new gates');
+  ok('dailyShape', d1.rows.length === 9 && d1.hazards.length === 2 && d1.tokens.length === 3 && d1.config.daily === true && d1.preview === 'both' && d1.daily === '2026-12-28', 'daily has 9 rows, 2 hazards, 3 tokens, both previews');
+  const dsim = simulateRun(3, {}, 'best', {});
+  ok('dailyWinnable', maxArmyPath(d1.rows, d1.start) > 0 && battleOutcome(maxArmyPath(d1.rows, d1.start), d1.incidents).win && d1.best.length === 9, 'daily best path clears PROD');
+  ok('dailyHazardSlots', d1.hazards.every((h) => h.afterGate >= 1 && h.afterGate <= d1.rows.length - 2) && d1.tokens.every((t) => t.afterGate >= 0 && t.afterGate <= d1.rows.length - 2), 'daily hazards and tokens sit between gates');
+  ok('makeRunDailyOpt', makeRun(0, {}, { daily: '2026-12-28' }).daily === '2026-12-28', 'makeRun forwards daily option');
+  ok('dateKeyShape', /^\d{4}-\d{2}-\d{2}$/.test(dateKey(new Date(2026, 11, 28))), 'dateKey = local YYYY-MM-DD');
+  ok('daySeedStable', daySeed('2026-12-28') === daySeed('2026-12-28') && daySeed('2026-12-28') !== daySeed('2026-12-29'), 'day seed hash is stable');
+
+  ok('rankStart', rankInfo(0).id === 'side' && rankInfo(0).next.name === 'Garage', 'career start = Side project');
+  ok('rankLadder', rankInfo(4).id === 'preseed' && rankInfo(5).id === 'seed' && rankInfo(18).id === 'ipo' && rankInfo(99).next === null, 'Garage/Pre-seed/Seed/IPO thresholds');
+  ok('rankProgress', rankInfo(6).into === 1 && rankInfo(6).span === 3 && Math.abs(rankInfo(6).pct - 1 / 3) < 1e-9 && rankInfo(20).pct === 1, 'progress into next rank');
+  ok('rankRewards', RANKS.every((r, i) => i === 0 || r.reward > RANKS[i - 1].reward) && RANKS.every((r, i) => i === 0 || r.need > RANKS[i - 1].need), 'rank rewards and floors strictly increase');
+  ok('streakBonusPure', streakBonus(0) === 0 && streakBonus(5) === 20 && streakBonus(99) === 100, 'streak bonus capped at 100');
+
+  const m1 = makeMissions(42), m2 = makeMissions(42);
+  ok('missionGen', m1.length === 3 && m1[0].id === 'floors' && new Set(m1.map((m) => m.id)).size === 3 && JSON.stringify(m1) === JSON.stringify(m2), '3 distinct missions, deterministic');
+  ok('missionGenVaried', new Set([1, 2, 3, 4, 5, 6, 7, 8].map((s) => makeMissions(s).map((m) => m.id).join(','))).size > 1, 'mission sets vary by seed');
+  const counters = { floors: 1, tokens: 9, streak: 9, clean: 0, gradeB: 9, crew: 999 };
+  const synced = syncMissions(m1, counters);
+  const byId = Object.fromEntries(synced.list.map((m) => [m.id, m]));
+  const expectDone = synced.list.every((m) => m.id === 'floors' ? (!m.done && m.progress === 1) : (m.done === (m.metric !== 'clean') && m.progress === Math.min(m.target, counters[m.metric])));
+  ok('missionSync', expectDone && synced.newlyDone.length === synced.list.filter((m) => m.id !== 'floors' && m.metric !== 'clean').length, 'progress clamps to target and flags new completions');
+  const synced2 = syncMissions(synced.list, counters);
+  ok('missionNoDouble', synced2.newlyDone.length === 0, 'completed missions do not pay twice');
+
+  const save0 = defaultSave();
+  const ach0 = evaluateAchievements(save0);
+  ok('achStartLocked', ach0.count === 0 && ach0.list.length === ACHIEVEMENTS.length && ach0.gained.length === 0, 'fresh save has no achievements');
+  const save1 = { ...save0, highestCleared: 5, bestStreak: 6, cleanFloors: 1, sRanks: 1, dailyWins: 1, totalCoins: 1200, upgrades: { seed: 3, coffee: 3, undo: 2, term: 2, docs: 2, equity: 2 } };
+  const ach1 = evaluateAchievements(save1);
+  ok('achUnlock', ach1.count === 7 && ach1.gained.length === 7 && !ach1.unlocked.ipo, '7 achievements unlock together, IPO still locked');
+  const ach2 = evaluateAchievements({ ...save1, achievements: ach1.unlocked, highestCleared: 18 });
+  ok('achIdempotent', ach2.gained.length === 1 && ach2.gained[0].id === 'ipo' && ach2.count === 8, 'only the new achievement is reported once');
+
+  const mig = normalizeSave('{"best":420,"credits":"75","upgrades":{"seed":9,"bogus":2,"undo":-3}}', 100);
+  ok('saveMigrate', mig.v === SAVE_VERSION && mig.best === 420 && mig.credits === 75 && mig.upgrades.seed === 3 && mig.upgrades.bogus === undefined && mig.upgrades.undo === undefined, 'bad fields clamped, unknown upgrades dropped');
+  const migLegacy = normalizeSave(null, 310);
+  ok('saveLegacyBest', migLegacy.best === 310 && migLegacy.v === 4 && migLegacy.settings.sound === true, 'v3 best score carries into v4 save');
+  const migBroken = normalizeSave('{oops', 0);
+  ok('saveBrokenJson', migBroken.v === 4 && migBroken.credits === 0 && migBroken.highestCleared === 0 && Array.isArray(migBroken.daily ? [] : []), 'corrupt JSON falls back to defaults');
+  ok('upgradeEffectsStack', startArmyFor({ seed: 3 }) === 22 && undoCountFor({ undo: 2 }) === 3 && startOverdriveFor({ coffee: 2 }) === 0.6, 'upgrade totals combine');
 
   return checks;
 }
