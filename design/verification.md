@@ -102,4 +102,13 @@ GPU performance measurement (same note as v6).
 
 ## Live smoke
 
-Pending — see final commit.
+- `live.mjs https://burakcerit.github.io/vibe-startup/` against commit `2bc2379`, two runs, both
+  exit 0: `LIVE PASS shaBad 0` — all 10 sha256 checks SHA-OK (index.html, game.js 71089 B,
+  logic.js, content.js, arena.js, audio.js, sdk.js, game.json, render/arena-render.js,
+  assets/cover.png), `html has v=7: true`, selfTests 41/41 fails none (readyMs 5061 and 8618),
+  Play enters `playing` with garage, hearts 4, team 2, version 7, 0 console errors.
+- GitHub Pages propagation: a check ~24 s after the push still served the previous game.js and
+  game.json; both matched the local files by ~48 s.
+- Before the 20 s daily-wait fix, live runs failed selfTests 35/37 (`dailyStarts`,
+  `selfTestException`) while a cold Server Room Daily start took 7.2 s; sha256 and play state
+  were already OK on those runs.
