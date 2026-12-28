@@ -58,7 +58,7 @@
   .btn.ghost:active{background:rgba(23,20,15,.07)}
   .btn.small{height:calc(var(--s)*10.4);font-family:var(--font-b);font-weight:700;font-size:calc(var(--s)*3.5);border-radius:var(--r2);letter-spacing:0}
   .btn.danger{background:transparent;color:var(--bad-deep);border:calc(var(--s)*.3) solid rgba(182,58,47,.5);height:calc(var(--s)*11);font-family:var(--font-b);font-weight:700;font-size:calc(var(--s)*3.5);border-radius:var(--r2)}
-  .icon-btn{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;width:calc(var(--s)*11.6);height:calc(var(--s)*11.6);flex:none;border-radius:var(--r3);background:rgba(15,14,12,.72);border:calc(var(--s)*.28) solid rgba(245,239,228,.18);color:var(--cream);transition:background-color .12s ease}
+  .icon-btn{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;width:calc(var(--s)*11.6);height:calc(var(--s)*11.6);min-width:44px;min-height:44px;flex:none;border-radius:var(--r3);background:rgba(15,14,12,.72);border:calc(var(--s)*.28) solid rgba(245,239,228,.18);color:var(--cream);transition:background-color .12s ease}
   .icon-btn:active{background:rgba(34,29,23,.9)}
   .icon-btn svg{width:calc(var(--s)*5.2);height:calc(var(--s)*5.2)}
   .icon-btn.off{color:var(--cream-dim)}
@@ -85,6 +85,14 @@
   .load-bar>span{display:block;height:100%;width:0%;background:var(--accent);border-radius:calc(var(--s)*1.2)}
   .load-meta{display:flex;justify-content:space-between;margin-top:calc(var(--s)*1.6);font-size:calc(var(--s)*2.9);color:var(--cream-dim);font-variant-numeric:tabular-nums}
   .load-error{margin-top:calc(var(--s)*3);font-size:calc(var(--s)*3.1);line-height:1.45;color:var(--bad);text-align:center;max-width:calc(var(--s)*72)}
+  .load-retry{margin-top:calc(var(--s)*3);min-height:44px;padding:0 calc(var(--s)*6)}
+
+  /* landscape phone: portrait-only prompt (the stage would otherwise collapse to a 180 px sliver) */
+  #rotate{display:none;position:fixed;inset:0;z-index:200;background:#0F0E0C;color:#F5EFE4;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px}
+  #rotate svg{width:56px;height:56px;color:#FF6A3D}
+  #rotate b{font-family:var(--font-d);font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+  #rotate span{font-size:14px;color:#B7AFA2}
+  @media (orientation:landscape) and (max-height:520px){#rotate{display:flex}}
 
   /* ---------- home ---------- */
   #scr-home{z-index:9}
@@ -115,7 +123,7 @@
   .stat-strip b{font-family:var(--font-d);font-size:calc(var(--s)*4.8);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.15}
   #btn-play{height:calc(var(--s)*13.4);font-size:calc(var(--s)*4.8)}
   .home-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(var(--s)*2)}
-  .nav-btn{pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--s)*1);height:calc(var(--s)*13.4);border-radius:var(--r2);background:rgba(15,14,12,.78);border:calc(var(--s)*.28) solid rgba(245,239,228,.18);color:var(--cream);font-size:calc(var(--s)*2.9);font-weight:600;transition:background-color .12s ease}
+  .nav-btn{pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--s)*1);height:calc(var(--s)*13.4);min-height:44px;border-radius:var(--r2);background:rgba(15,14,12,.78);border:calc(var(--s)*.28) solid rgba(245,239,228,.18);color:var(--cream);font-size:calc(var(--s)*2.9);font-weight:600;transition:background-color .12s ease}
   .nav-btn svg{width:calc(var(--s)*5);height:calc(var(--s)*5);color:var(--cream-mut)}
   .nav-btn:active{background:rgba(34,29,23,.92)}
   .home-log{font-size:calc(var(--s)*2.8);color:var(--cream-dim);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -210,7 +218,7 @@
   .up-name{font-family:var(--font-d);font-size:calc(var(--s)*4);font-weight:700;letter-spacing:-.02em;line-height:1.1}
   .up-eff{font-size:calc(var(--s)*3.05);color:var(--t-mut);line-height:1.4;min-height:calc(var(--s)*12.4)}
   .up-eff b{color:var(--t-ink);font-weight:700}
-  .up-buy{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:calc(var(--s)*1);width:100%;height:calc(var(--s)*9);padding:0 calc(var(--s)*2.2);border-radius:calc(var(--s)*2.2);background:#e7dfcf;border:calc(var(--s)*.24) solid var(--paper-line);font-family:var(--font-b);font-size:calc(var(--s)*3.3);font-weight:700;color:var(--t-ink);font-variant-numeric:tabular-nums}
+  .up-buy{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:calc(var(--s)*1);width:100%;min-height:max(calc(var(--s)*9),44px);padding:calc(var(--s)*1.2) calc(var(--s)*2.2);border-radius:calc(var(--s)*2.2);background:#e7dfcf;border:calc(var(--s)*.24) solid var(--paper-line);font-family:var(--font-b);font-size:calc(var(--s)*3.3);font-weight:700;color:var(--t-ink);font-variant-numeric:tabular-nums}
   .up-buy svg{width:calc(var(--s)*3.8);height:calc(var(--s)*3.8);color:var(--accent-deep);flex:none}
   .up-buy .cost{display:inline-flex;align-items:center;gap:calc(var(--s)*.7)}
   .up-buy.can{background:var(--ink2);color:var(--paper);border-color:var(--ink2)}
@@ -261,10 +269,11 @@
   .set-txt{display:flex;flex-direction:column;gap:calc(var(--s)*.4);min-width:0}
   .set-txt b{font-family:var(--font-d);font-weight:700;font-size:calc(var(--s)*3.8);letter-spacing:-.01em;line-height:1.15}
   .set-txt span{font-size:calc(var(--s)*3.05);color:var(--t-mut);line-height:1.35}
-  .toggle{pointer-events:auto;position:relative;flex:none;width:calc(var(--s)*12);height:calc(var(--s)*7);border-radius:999px;background:#d6ccba;transition:background-color .16s ease}
-  .toggle::after{content:'';position:absolute;top:calc(var(--s)*.8);left:calc(var(--s)*.8);width:calc(var(--s)*5.4);height:calc(var(--s)*5.4);border-radius:50%;background:var(--paper2);box-shadow:0 calc(var(--s)*.4) 0 rgba(23,20,15,.22);transition:transform .16s cubic-bezier(.2,.8,.2,1)}
-  .toggle[aria-pressed="true"]{background:var(--good-deep)}
-  .toggle[aria-pressed="true"]::after{transform:translateX(calc(var(--s)*5))}
+  .toggle{pointer-events:auto;position:relative;flex:none;width:max(calc(var(--s)*12),48px);height:44px;border-radius:999px;background:transparent}
+  .toggle::before{content:'';position:absolute;left:0;right:0;top:50%;height:max(calc(var(--s)*7),28px);transform:translateY(-50%);border-radius:999px;background:#d6ccba;transition:background-color .16s ease}
+  .toggle::after{content:'';position:absolute;top:50%;left:max(calc(var(--s)*.8),3.5px);width:max(calc(var(--s)*5.4),21px);height:max(calc(var(--s)*5.4),21px);border-radius:50%;background:var(--paper2);box-shadow:0 calc(var(--s)*.4) 0 rgba(23,20,15,.22);transform:translateY(-50%);transition:transform .16s cubic-bezier(.2,.8,.2,1)}
+  .toggle[aria-pressed="true"]::before{background:var(--good-deep)}
+  .toggle[aria-pressed="true"]::after{transform:translateY(-50%) translateX(calc(max(calc(var(--s)*12),48px) - max(calc(var(--s)*7),28px)))}
   .reset-box{margin-top:calc(var(--s)*3.4);padding:calc(var(--s)*2.8);border-radius:calc(var(--s)*3);background:#eae2d3}
   .reset-box p{font-size:calc(var(--s)*3.1);line-height:1.45;color:#4a4439;margin-bottom:calc(var(--s)*2.2)}
   .reset-actions{display:flex;gap:calc(var(--s)*2)}
@@ -329,11 +338,11 @@
     .overlay:not(.hidden),.sheet,.pop,.toast,#battle-banner:not(.hidden),#hud-army.bump{animation:none !important}
   }
   html.rm .overlay:not(.hidden),html.rm .sheet,html.rm .pop,html.rm .toast,html.rm #battle-banner:not(.hidden),html.rm #hud-army.bump{animation:none !important}
-  html.rm .bar>span,html.rm .toggle,html.rm .toggle::after,html.rm .btn,html.rm #hud-army,html.rm .bb-meter span{transition:none !important}
+  html.rm .bar>span,html.rm .toggle,html.rm .toggle::before,html.rm .toggle::after,html.rm .btn,html.rm #hud-army,html.rm .bb-meter span{transition:none !important}
 </style>
 <script src="./sdk.js"></script>
 <script src="./audio.js"></script>
-<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/postprocessing/EffectComposer.js":"./vendor/addons/postprocessing/EffectComposer.js","three/addons/postprocessing/RenderPass.js":"./vendor/addons/postprocessing/RenderPass.js","three/addons/postprocessing/UnrealBloomPass.js":"./vendor/addons/postprocessing/UnrealBloomPass.js","three/addons/postprocessing/OutputPass.js":"./vendor/addons/postprocessing/OutputPass.js","three/addons/loaders/GLTFLoader.js":"./vendor/addons/loaders/GLTFLoader.js","three/addons/utils/SkeletonUtils.js":"./vendor/addons/utils/SkeletonUtils.js","three/addons/utils/BufferGeometryUtils.js":"./vendor/addons/utils/BufferGeometryUtils.js"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/postprocessing/EffectComposer.js":"./vendor/addons/postprocessing/EffectComposer.js","three/addons/postprocessing/RenderPass.js":"./vendor/addons/postprocessing/RenderPass.js","three/addons/postprocessing/UnrealBloomPass.js":"./vendor/addons/postprocessing/UnrealBloomPass.js","three/addons/postprocessing/OutputPass.js":"./vendor/addons/postprocessing/OutputPass.js","three/addons/loaders/GLTFLoader.js":"./vendor/addons/loaders/GLTFLoader.js","three/addons/loaders/HDRLoader.js":"./vendor/addons/loaders/HDRLoader.js","three/addons/utils/SkeletonUtils.js":"./vendor/addons/utils/SkeletonUtils.js","three/addons/utils/BufferGeometryUtils.js":"./vendor/addons/utils/BufferGeometryUtils.js"}}</script>
 </head>
 <body>
 <div id="app">
@@ -395,6 +404,7 @@
       <div class="load-bar bar"><span id="load-fill"></span></div>
       <div class="load-meta" style="width:calc(var(--s)*64);max-width:100%"><span id="load-status">Loading</span><span id="load-pct">0%</span></div>
       <div class="load-error hidden" id="load-error">This game needs WebGL. Open it in a recent Chrome, Safari or Firefox with hardware acceleration enabled.</div>
+      <button id="load-retry" class="btn ghost small load-retry hidden" type="button">Retry</button>
     </section>
 
     <!-- ============ HOME ============ -->
@@ -547,7 +557,7 @@
             <button id="btn-reset-no" class="btn ghost small" style="flex:1">Cancel</button>
           </div>
         </div>
-        <p class="ver">Headcount, version 5.<br>3D models by Kenney (CC0). Fonts: Bricolage Grotesque and Instrument Sans (SIL Open Font License). Sound is synthesised in your browser.</p>
+        <p class="ver">Headcount, version 6.<br>3D models: Kenney and Polyhaven (CC0). Studio HDR, floor textures and props: Polyhaven (CC0). Fonts: Bricolage Grotesque and Instrument Sans (SIL Open Font License). Sound is synthesised in your browser.</p>
       </div>
     </section>
 
@@ -650,6 +660,11 @@
 
   </div>
 </div>
-<script type="module" src="./game.js"></script>
+<div id="rotate" role="status" aria-live="polite">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M2.5 9a9.5 9.5 0 0 1 4-4.6M21.5 15a9.5 9.5 0 0 1-4 4.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M2.4 5.2 2.5 9l3.7-.9M21.6 18.8 21.5 15l-3.7.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <b>Turn your phone upright</b>
+  <span>Headcount plays in portrait.</span>
+</div>
+<script type="module" src="./game.js?v=6"></script>
 </body>
 </html>

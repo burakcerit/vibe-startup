@@ -60,6 +60,10 @@
     syncAudioState();
   }
 
+  // Host storage is async; hydrate the save keys once at boot and hold host writes until then so
+  // default values can never overwrite a returning player's save before it is read.
+  const hydrate = { done: false, dirty: false, deferred: [] };
+  const HYDRATE_KEYS = [TEMPLATE_ID + ':save', TEMPLATE_ID + ':best'];
   const sdkStorage = {
     getItem(key) {
       if (cache.has(key)) return cache.get(key);
@@ -68,19 +72,21 @@
       const storage = getSdk()?.storage;
       if (storage?.get) {
         Promise.resolve(storage.get(key)).then((val) => {
-          if (typeof val === 'string') cache.set(key, val);
+          if (typeof val === 'string' && val && !hydrate.dirty && !cache.has(key)) cache.set(key, val);
         }).catch(() => {});
       }
       return local;
     },
     setItem(key, value) {
       const str = String(value);
+      hydrate.dirty = true;
       cache.set(key, str);
+      try { global.localStorage?.setItem(key, str); } catch {}
       const storage = getSdk()?.storage;
       if (storage?.set) {
+        if (!hydrate.done) { hydrate.deferred.push([key, str]); return; }
         Promise.resolve(storage.set(key, str)).catch(() => {});
       }
-      try { global.localStorage?.setItem(key, str); } catch {}
     },
     removeItem(key) {
       cache.delete(key);
@@ -99,6 +105,27 @@
       try { global.localStorage?.clear(); } catch {}
     },
   };
+
+  sdkStorage.ready = (async () => {
+    const storage = getSdk()?.storage;
+    const local = {};
+    try { for (const k of HYDRATE_KEYS) local[k] = global.localStorage?.getItem(k) ?? null; } catch {}
+    if (storage?.get) {
+      await Promise.all(HYDRATE_KEYS.map(async (k) => {
+        try {
+          const val = await storage.get(k);
+          if (typeof val === 'string' && val && !hydrate.dirty) cache.set(k, val); // host value wins over a stale local one
+        } catch {}
+      }));
+    }
+    for (const k of HYDRATE_KEYS) if (!cache.has(k) && local[k] != null && !hydrate.dirty) cache.set(k, local[k]);
+    hydrate.done = true;
+    const deferred = hydrate.deferred.splice(0);
+    if (deferred.length && storage?.set) {
+      const latest = new Map(deferred);
+      for (const [k, v] of latest) Promise.resolve(storage.set(k, v)).catch(() => {});
+    }
+  })();
 
   global.__ogSdkStorage = sdkStorage;
 

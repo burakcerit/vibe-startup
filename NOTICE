@@ -5,8 +5,16 @@ The full license text is in LICENSE.
 Everything else in this folder (index.html, game.js, logic.js, audio.js,
 assets/cover.png) is original work for Headcount.
 
-3D models in assets/models/ are by Kenney (https://kenney.nl) and released under
-CC0 1.0 Universal (public domain). See assets/models/CREDITS.md.
+3D models in assets/models/mini, tower, space and factory are by Kenney
+(https://kenney.nl) and released under CC0 1.0 Universal (public domain).
+See assets/models/CREDITS.md.
+
+3D props in assets/models/real/, the studio HDR in assets/env/ and the PBR floor
+textures in assets/textures/ are from Polyhaven (https://polyhaven.com),
+released under CC0 1.0 Universal. See assets/models/CREDITS.md.
+
+vendor/addons/loaders/HDRLoader.js is part of three.js r183 addons
+(https://threejs.org), MIT licensed, like the rest of vendor/.
 
 Fonts in assets/fonts/ (Bricolage Grotesque, Instrument Sans) are licensed under
 the SIL Open Font License 1.1.

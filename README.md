@@ -20,5 +20,7 @@ headless playtest, cover capture, publish).
 ## Credits
 
 - 3D models: [Kenney](https://kenney.nl) CC0 kits — Mini Characters, Tower Defense Kit, Space Station Kit, Factory Kit (see `assets/models/CREDITS.md`).
+- Props, HDRI and PBR floor textures: [Polyhaven](https://polyhaven.com) CC0 — `studio_warm`, `dark_wooden_planks`, `floor_tiles_06`, `modern_arm_chair_01`, `Barrel_01`, `potted_plant_04` (see `assets/models/CREDITS.md`).
 - Fonts: Bricolage Grotesque and Instrument Sans under the SIL Open Font License 1.1.
-- Engine: Three.js r183 (MIT), vendored locally with its post-processing, GLTF loader, skeleton and geometry utilities.
+- Engine: Three.js r183 (MIT), vendored locally with its post-processing, GLTF/HDR loaders, skeleton and geometry utilities.
+- Visual/play iteration log: `LOOP_LOG.md`. Remaining asset gaps: `ASSETS_NEEDED.md`.

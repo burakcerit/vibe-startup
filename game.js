@@ -4,6 +4,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
@@ -125,7 +126,7 @@ const SAVE_KEY = 'vibe-startup:save', LEGACY_KEY = 'vibe-startup:best';
 let save = defaultSave();
 let best = 0, coins = 0, upgrades = {};
 let loaded = false, page = null, paused = false, testing = false, shiftEarned = 0;
-let missions = makeMissions(1), missionCounters = blankCounters(), runTokens = 0, runFirewallHit = false, curStreak = 0, runBestStreak = 0;
+let missions = makeMissions(1), missionCounters = blankCounters(), runTokens = 0, runTokensTotal = 0, runFirewallHit = false, curStreak = 0, runBestStreak = 0;
 function blankCounters() { return { floors: 0, tokens: 0, streak: 0, clean: 0, gradeB: 0, crew: 0 }; }
 
 const getSdk = () => globalThis.OpenDesignGameSDK;
@@ -224,7 +225,9 @@ function updateScreens() {
    ===================================================================== */
 let renderer = null, scene = null, camera = null, composer = null, bloomPass = null;
 let env = null, railL = null, railR = null, dust = null, dustData = [], dustGeo = null, heroLight = null, bossLight = null, horizonRing = null;
-let groundTex = null, hero = null, aura = null, crowdShadows = null, heroAnim = null, crowdActors = [];
+let groundTex = null, groundMat = null, groundMesh = null, gridMat = null, groundTileLen = 4.2, groundFloorSet = null, envRT = null, envTex = null;
+let hemiLight = null, dirLight = null, fillLight = null, keyLight = null;
+let hero = null, aura = null, crowdShadows = null, heroAnim = null, crowdActors = [];
 let bossEyeMat = null, bossLights = null, bossUfos = [];
 let particles = null, pData = [], pPos = null, pCol = null;
 let appW = 360, appH = 640, curThemeName = 'office';
@@ -248,8 +251,47 @@ const MK = { mini: {}, kit: { tower: {}, space: {}, factory: {} }, key: {}, read
 const KIT_MATS = {};
 let MINI_MAT = null, bossMat = null, tokenMat = null;
 const gltfLoader = new GLTFLoader();
+const texLoader = new THREE.TextureLoader();
+const PBR = { wood: null, tile: null, hdr: null, woodSet: null, tileSet: null };
+// Real-scale PBR props (Polyhaven CC0, 1k glTF) that dress the corridor edges beside the Kenney kit
+const REAL = { chair: null, barrel: null, plant: null };
+const REAL_PROPS = [
+  { key: 'chair', s: 2.6, ax: 5.05 },
+  { key: 'barrel', s: 2.9, ax: 4.8 },
+  { key: 'plant', s: 7.0, ax: 4.85 },
+];
+function buildRealProps() {
+  if (!env) return;
+  let idx = 0;
+  for (let i = 0; i < ENV_COUNT; i++) {
+    const zc = 4 - i * ENV_SPACING;
+    for (const side of [-1, 1]) {
+      if ((i + (side > 0 ? 1 : 0)) % 2 === 0) continue; // one side per bay, alternating
+      const p = REAL_PROPS[idx % REAL_PROPS.length];
+      const src = REAL[p.key]; if (!src) { idx++; continue; }
+      const o = src.scene.clone(true);
+      o.traverse((c) => {
+        if (!c.isMesh) return;
+        c.frustumCulled = false; c.castShadow = true; c.receiveShadow = true;
+        const ms = Array.isArray(c.material) ? c.material : [c.material];
+        for (const m of ms) if (m) { m.envMapIntensity = 1.05; m.needsUpdate = true; }
+      });
+      o.position.set(side * p.ax, 0, zc + (idx % 2 ? 1.6 : -1.9));
+      o.rotation.y = -side * Math.PI / 2 + ((idx % 3) - 1) * 0.32;
+      o.scale.setScalar(p.s);
+      env.add(o); idx++;
+    }
+  }
+}
+const GROUND_STYLE = {
+  office:     { set: 'wood', tint: 0xffffff, env: 0.42 },
+  server:     { set: 'tile', tint: 0x8ea6a2, env: 0.36 },
+  datacenter: { set: 'tile', tint: 0xc7ab8c, env: 0.36 },
+  cloud:      { set: 'tile', tint: 0x92a8bf, env: 0.36 },
+  ailab:      { set: 'wood', tint: 0xe2c2b2, env: 0.4 },
+};
 
-let loadTotal = 0, loadDone = 0, loadPctShown = -1;
+let loadTotal = 0, loadDone = 0, loadFailed = 0, loadPctShown = -1;
 function setLoadProgress(pct, label) {
   pct = clamp(Math.round(pct), 0, 100);
   const f = $('load-fill'); if (f) f.style.width = pct + '%';
@@ -263,7 +305,69 @@ function tickLoad() {
 }
 function loadGLB(url, done) {
   loadTotal++;
-  return gltfLoader.loadAsync(url).then(done, (e) => { console.warn('[asset]', url, (e && e.message) || e); });
+  return gltfLoader.loadAsync(url).then((g) => {
+    try { done(g); } catch (e) { loadFailed++; console.warn('[asset]', url, (e && e.message) || e); }
+    loadDone++; tickLoad();
+  }, (e) => { loadFailed++; console.warn('[asset]', url, (e && e.message) || e); loadDone++; tickLoad(); });
+}
+function loadPbrTexture(url, srgb) {
+  loadTotal++;
+  return texLoader.loadAsync(url).then((t) => {
+    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = renderer ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 4;
+    loadDone++; tickLoad(); return t;
+  }, (e) => { console.warn('[texture]', url, (e && e.message) || e); loadDone++; tickLoad(); return null; });
+}
+function loadPbrSet(name) {
+  return Promise.all([
+    loadPbrTexture('./assets/textures/' + name + '_diff.jpg', true),
+    loadPbrTexture('./assets/textures/' + name + '_nor.jpg', false),
+    loadPbrTexture('./assets/textures/' + name + '_rough.jpg', false),
+    loadPbrTexture('./assets/textures/' + name + '_ao.jpg', false),
+  ]).then(([diff, nor, rough, ao]) => ({ diff, nor, rough, ao }));
+}
+function loadHdr(url) {
+  loadTotal++;
+  return new HDRLoader().loadAsync(url).then((t) => { loadDone++; tickLoad(); return t; },
+    (e) => { console.warn('[hdr]', url, (e && e.message) || e); loadDone++; tickLoad(); return null; });
+}
+
+function applyPbrAssets() {
+  if (!renderer) return;
+  if (PBR.hdr && !envRT) {
+    try {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      envRT = pmrem.fromEquirectangular(PBR.hdr).texture;
+      pmrem.dispose();
+      PBR.hdr.dispose();
+      envTex = envRT;
+      scene.environment = envRT;
+      scene.background = envRT;
+      scene.backgroundBlurriness = 0.74;
+      scene.backgroundIntensity = 0.26;
+    } catch (e) { console.warn('[env]', (e && e.message) || e); }
+  }
+  const prep = (set, rx, ry) => {
+    if (!set || !set.diff) return null;
+    for (const k of ['diff', 'nor', 'rough', 'ao']) if (set[k]) { set[k].repeat.set(rx, ry); set[k].needsUpdate = true; }
+    return set;
+  };
+  PBR.woodSet = prep(PBR.wood, 10, 60);
+  PBR.tileSet = prep(PBR.tile, 11, 62);
+  applyGroundForTheme(curThemeName);
+}
+function applyGroundForTheme(name) {
+  const st = GROUND_STYLE[name] || GROUND_STYLE.office;
+  const set = st.set === 'wood' ? PBR.woodSet : PBR.tileSet;
+  groundFloorSet = (set && set.diff) ? set : null;
+  groundTileLen = st.set === 'wood' ? 250 / 60 : 250 / 62;
+  if (!groundMat || !groundFloorSet) return;
+  groundMat.map = set.diff; groundMat.normalMap = set.nor || null; groundMat.roughnessMap = set.rough || null; groundMat.aoMap = set.ao || null;
+  groundMat.color.setHex(st.tint);
+  groundMat.normalScale.set(1.15, 1.15);
+  groundMat.needsUpdate = true;
+  if (scene && scene.environment) scene.environmentIntensity = st.env;
 }
 function normalizeFootprint(obj) {
   obj.updateMatrixWorld(true);
@@ -280,21 +384,32 @@ async function loadAssets() {
     ? Promise.all([document.fonts.load('800 40px "Bricolage Grotesque"'), document.fonts.load('700 40px "Bricolage Grotesque"'), document.fonts.load('600 40px "Instrument Sans"'), document.fonts.load('700 40px "Instrument Sans"')]).catch(() => {})
     : Promise.resolve();
   const jobs = [];
-  const job = (url, done) => jobs.push(loadGLB(url, (g) => { done(g); loadDone++; tickLoad(); }));
+  const job = (url, done) => jobs.push(loadGLB(url, done));
   setLoadProgress(0, 'Loading models');
   for (const n of MINI_NAMES) job('./assets/models/mini/character-' + n + '.glb', (g) => { MK.mini[n] = g; });
   for (const kit of Object.keys(KIT_FILES)) for (const n of KIT_FILES[kit]) job('./assets/models/' + kit + '/' + n + '.glb', (g) => { MK.key[kit + '/' + n] = g; });
   loadTotal++;
   fontsP.then(() => { loadDone++; tickLoad(); });
-  await Promise.all([Promise.all(jobs), fontsP]);
+  loadTotal += 3;
+  const realP = (path, key) => gltfLoader.loadAsync(path).then((g) => { REAL[key] = g; loadDone++; tickLoad(); },
+    (e) => { console.warn('[real]', path, (e && e.message) || e); loadDone++; tickLoad(); });
+  const pbrP = Promise.all([
+    loadPbrSet('floor_wood'), loadPbrSet('floor_tile'), loadHdr('./assets/env/studio_warm_1k.hdr'),
+    realP('./assets/models/real/modern_arm_chair_01/modern_arm_chair_01_1k.gltf', 'chair'),
+    realP('./assets/models/real/Barrel_01/Barrel_01_1k.gltf', 'barrel'),
+    realP('./assets/models/real/potted_plant_04/potted_plant_04_1k.gltf', 'plant'),
+  ]);
+  const [, , pbrRes] = await Promise.all([Promise.all(jobs), fontsP, pbrP]);
+  if (pbrRes) { PBR.wood = pbrRes[0]; PBR.tile = pbrRes[1]; PBR.hdr = pbrRes[2]; }
   clearTexCache();
   for (const kit of Object.keys(KIT_FILES)) {
     if (!KIT_MATS[kit]) {
       let base = null;
       for (const n of KIT_FILES[kit]) { const g = MK.key[kit + '/' + n]; if (g) { base = base || firstMaterial(g.scene); MK.kit[kit][n] = g; } }
       if (!base) continue;
-      base.roughness = 0.8; base.metalness = 0.02;
-      base.emissiveMap = base.map; base.emissive = new THREE.Color(0xffffff); base.emissiveIntensity = 0.1;
+      base.roughness = 0.66; base.metalness = 0.14; base.envMapIntensity = 0.85;
+      base.color.setHex(0xd9c9b8); // warm paper-grade tint: mutes the pastel kit so gate cards and the hero read first
+      base.emissiveMap = base.map; base.emissive = new THREE.Color(0xffffff); base.emissiveIntensity = 0.03;
       base.needsUpdate = true;
       KIT_MATS[kit] = base;
       for (const n of KIT_FILES[kit]) {
@@ -308,16 +423,19 @@ async function loadAssets() {
     let mb = null;
     for (const n of MINI_NAMES) { const g = MK.mini[n]; if (g) mb = mb || firstMaterial(g.scene); }
     if (mb) {
-      mb.roughness = 0.78; mb.metalness = 0.0;
-      mb.emissiveMap = mb.map; mb.emissive = new THREE.Color(0xffffff); mb.emissiveIntensity = 0.05;
+      mb.roughness = 0.64; mb.metalness = 0.06; mb.envMapIntensity = 0.85;
+      mb.color.setHex(0xcfc2b2); // muted warm paper tint so gate cards and the hero silhouette read first
+      mb.emissiveMap = mb.map; mb.emissive = new THREE.Color(0xffffff); mb.emissiveIntensity = 0.02;
       mb.needsUpdate = true;
       MINI_MAT = mb;
       for (const n of MINI_NAMES) { const g = MK.mini[n]; if (g) g.scene.traverse((o) => { if (o.isMesh) { o.material = mb; o.frustumCulled = false; } }); }
     }
   }
   MK.ready = Object.keys(MK.mini).length > 0;
-  if (MK.ready && !bossMat) bossMat = tintKitMat('tower', 0xffe9df, 0xff6a3d, 0.16);
+  if (MK.ready && !bossMat) bossMat = tintKitMat('tower', 0xe6d4c6, 0xff6a3d, 0.1);
   if (KIT_MATS.factory && !tokenMat) tokenMat = tintKitMat('factory', 0xfff0d2, 0xf0b95a, 0.3);
+  applyPbrAssets();
+  buildRealProps();
 }
 function tintKitMat(kit, colorHex, emissiveHex, intensity) {
   const b = KIT_MATS[kit]; if (!b) return null;
@@ -369,30 +487,40 @@ function bakeKit(kit, items) {
 }
 
 function makeGroundTexture() {
+  // transparent motion grid laid over the PBR floor: thin seams, stronger every 4th cell
   const cv = document.createElement('canvas'); cv.width = cv.height = 256;
   const g = cv.getContext('2d');
-  g.fillStyle = '#1d1713'; g.fillRect(0, 0, 256, 256);
-  g.strokeStyle = 'rgba(245,239,228,0.06)'; g.lineWidth = 2;
+  g.clearRect(0, 0, 256, 256);
+  g.strokeStyle = 'rgba(245,239,228,0.26)'; g.lineWidth = 2;
   for (let i = 64; i < 256; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(256, i); g.stroke(); }
-  g.strokeStyle = 'rgba(245,239,228,0.2)'; g.lineWidth = 4;
+  g.strokeStyle = 'rgba(245,239,228,0.6)'; g.lineWidth = 4;
   g.strokeRect(2, 2, 252, 252);
   const tex = new THREE.CanvasTexture(cv);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(9, 62); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(11, 62); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   return tex;
 }
 
 function buildStaticWorld() {
-  scene.add(new THREE.HemisphereLight(0xfff1dd, 0x2c241d, 1.3));
-  const dir = new THREE.DirectionalLight(0xffe6c8, 1.85); dir.position.set(3.5, 9, 8); scene.add(dir);
-  const fill = new THREE.DirectionalLight(0xa9c0d0, 0.45); fill.position.set(-7, 5, -4); scene.add(fill);
-  const key = new THREE.PointLight(0xffe9d2, 20, 30, 1.3); key.position.set(0, 5.2, 6.5); scene.add(key);
-  heroLight = new THREE.PointLight(0xffb38a, 2.6, 8, 1.8); heroLight.position.set(0, 2.4, 1.9); scene.add(heroLight);
-  bossLight = new THREE.PointLight(0xff6a3d, 20, 28, 1.4); bossLight.position.set(0, 5, -6); scene.add(bossLight);
+  hemiLight = new THREE.HemisphereLight(0xfff1dd, 0x2c241d, 0.55); scene.add(hemiLight);
+  dirLight = new THREE.DirectionalLight(0xffe6c8, 2.6); dirLight.position.set(-5.5, 10, -11); dirLight.target.position.set(0, 0, -3); scene.add(dirLight); scene.add(dirLight.target);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.set(1024, 1024);
+  const shc = dirLight.shadow.camera; shc.left = -9; shc.right = 9; shc.top = 14; shc.bottom = -10; shc.near = 1; shc.far = 36; shc.updateProjectionMatrix();
+  dirLight.shadow.bias = -0.0006; dirLight.shadow.normalBias = 0.035; dirLight.shadow.radius = 2.5;
+  fillLight = new THREE.DirectionalLight(0xa9c0d0, 0.32); fillLight.position.set(-7, 5, -4); scene.add(fillLight);
+  keyLight = new THREE.PointLight(0xffe9d2, 10, 30, 1.3); keyLight.position.set(0, 5.2, 6.5); scene.add(keyLight);
+  heroLight = new THREE.PointLight(0xffc9a8, 2.2, 8, 1.8); heroLight.position.set(0, 2.4, 1.9); scene.add(heroLight);
+  bossLight = new THREE.PointLight(0xff6a3d, 22, 28, 1.4); bossLight.position.set(0, 5, -6); scene.add(bossLight);
 
-  // matte studio floor with a printed grid
+  // PBR floor: real wood / stone maps, lit and shadowed; transparent motion grid on top
   groundTex = makeGroundTexture();
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(44, 250), new THREE.MeshBasicMaterial({ map: groundTex, color: 0xffffff }));
-  ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, -82); scene.add(ground);
+  groundMat = new THREE.MeshStandardMaterial({ color: 0x2a211b, roughness: 0.82, metalness: 0.04, envMapIntensity: 0.55 });
+  const groundGeo = new THREE.PlaneGeometry(44, 250);
+  groundGeo.setAttribute('uv1', groundGeo.attributes.uv);
+  groundMesh = new THREE.Mesh(groundGeo, groundMat);
+  groundMesh.rotation.x = -Math.PI / 2; groundMesh.position.set(0, 0, -82); groundMesh.receiveShadow = true; scene.add(groundMesh);
+  const grid = new THREE.Mesh(new THREE.PlaneGeometry(44, 250), new THREE.MeshBasicMaterial({ map: groundTex, transparent: true, opacity: 0.3, depthWrite: false, toneMapped: false }));
+  grid.rotation.x = -Math.PI / 2; grid.position.set(0, 0.012, -82); grid.renderOrder = 1; scene.add(grid); gridMat = grid.material;
 
   // horizon ring
   const ring = new THREE.Mesh(new THREE.RingGeometry(7.2, 7.85, 72), new THREE.MeshBasicMaterial({ color: 0xff6a3d, side: THREE.DoubleSide, transparent: true, opacity: 0.32, toneMapped: false, fog: false, depthWrite: false }));
@@ -402,8 +530,8 @@ function buildStaticWorld() {
   // scrolling world group: lane rails live here; merged station/factory/tower props join it once models load
   env = new THREE.Group(); scene.add(env);
   const railGeo = new THREE.BoxGeometry(0.12, 0.1, 250);
-  railL = new THREE.Mesh(railGeo, new THREE.MeshBasicMaterial({ color: 0xffb38a, toneMapped: true })); railL.position.set(-3.95, 0.16, -82); env.add(railL);
-  railR = new THREE.Mesh(railGeo, new THREE.MeshBasicMaterial({ color: 0xff6a3d, toneMapped: true })); railR.position.set(3.95, 0.16, -82); env.add(railR);
+  railL = new THREE.Mesh(railGeo, new THREE.MeshStandardMaterial({ color: 0xffb38a, emissive: 0xffb38a, emissiveIntensity: 1.5, roughness: 0.35, metalness: 0.1 })); railL.position.set(-3.95, 0.16, -82); env.add(railL);
+  railR = new THREE.Mesh(railGeo, new THREE.MeshStandardMaterial({ color: 0xff6a3d, emissive: 0xff6a3d, emissiveIntensity: 1.5, roughness: 0.35, metalness: 0.1 })); railR.position.set(3.95, 0.16, -82); env.add(railR);
 
   // floating dust / speed motes
   const dp = new Float32Array(DUST_N * 3);
@@ -489,7 +617,7 @@ function buildHero() {
   const src = MK.mini.robot;
   if (src) {
     const model = skClone(src.scene);
-    model.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.material = MINI_MAT || o.material; } });
+    model.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.material = MINI_MAT || o.material; o.castShadow = true; } });
     model.scale.setScalar(HERO_SCALE);
     g.add(model);
     const mixer = new THREE.AnimationMixer(model);
@@ -529,7 +657,7 @@ function buildCrowd() {
       const type = CROWD_TYPES[i % CROWD_TYPES.length];
       const src = MK.mini[type]; if (!src) continue;
       const model = skClone(src.scene);
-      model.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.material = MINI_MAT || o.material; } });
+      model.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.material = MINI_MAT || o.material; o.castShadow = true; } });
       model.scale.setScalar(CROWD_SCALE);
       const root = new THREE.Group(); root.add(model); root.visible = false;
       const mixer = new THREE.AnimationMixer(model);
@@ -622,6 +750,7 @@ function buildBoss() {
     new THREE.MeshBasicMaterial({ color: 0xff6a3d, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false })
   );
   beam.position.set(0, 8.4, 2.15); beam.visible = false; g.add(beam); g.userData.beam = beam;
+  g.traverse((o) => { if (o.isMesh && o.material && o.material.isMeshStandardMaterial) o.castShadow = true; });
   g.position.set(0, 0, BOSS_FAR_Z);
   return g;
 }
@@ -829,10 +958,13 @@ function applyTheme(name) {
   curThemeName = THEMES[name] ? name : 'office';
   curTheme = THEMES[curThemeName];
   if (!renderer) return;
-  scene.background.set(curTheme.sky); scene.fog.color.set(curTheme.fog);
-  railL.material.color.set(curTheme.a); railR.material.color.set(curTheme.b);
+  if (!scene.background.isTexture) scene.background.set(curTheme.sky);
+  scene.fog.color.set(curTheme.fog);
+  railL.material.color.set(curTheme.a); railL.material.emissive.set(curTheme.a);
+  railR.material.color.set(curTheme.b); railR.material.emissive.set(curTheme.b);
   horizonRing.material.color.set(curTheme.b);
   heroLight.color.set(curTheme.a);
+  applyGroundForTheme(curThemeName);
   const ca = new THREE.Color(curTheme.a), cb = new THREE.Color(curTheme.b);
   for (const kit of ['space', 'factory']) {
     const m = KIT_MATS[kit]; if (!m) continue;
@@ -858,6 +990,7 @@ addEventListener('orientationchange', () => setTimeout(resize, 60));
    ===================================================================== */
 if (canRender) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   scene = new THREE.Scene(); scene.background = new THREE.Color(THEMES.office.sky); scene.fog = new THREE.Fog(THEMES.office.fog, 36, 98);
   camera = new THREE.PerspectiveCamera(58, 9 / 16, 0.1, 240); camera.position.set(0, 4.6, 8.2); camera.lookAt(0, 1.05, -4);
   composer = new EffectComposer(renderer);
@@ -870,8 +1003,6 @@ if (canRender) {
   buildParticles();
   debris = buildDebris();
 }
-window.__vibeModels = MK;
-
 function buildWorldActors() {
   if (!canRender || !MK.ready || hero) return;
   buildEnvironment();
@@ -881,14 +1012,26 @@ function buildWorldActors() {
   deployBeam = boss.userData.beam || null;
 }
 function finishLoading(err) {
+  if (loaded) return; // assets arriving after the timeout must never reset a live run
   if (err) console.warn('[assets]', err);
   if (!canRender) {
     const le = $('load-error'); if (le) le.classList.remove('hidden');
     const ls = $('load-status'); if (ls) ls.textContent = 'WebGL unavailable';
     return;
   }
+  if (!MK.ready) {
+    // Required 3D models are not ready yet (slow network, failed request, or blocked CDN/files)
+    const slow = !!(err && /timeout/i.test(String(err.message || err)));
+    const le = $('load-error');
+    if (le) { le.textContent = slow ? 'Still loading the 3D models. This connection is slow.' : 'Some 3D models did not load. Check your connection and retry.'; le.classList.remove('hidden'); }
+    const ls = $('load-status'); if (ls) ls.textContent = slow ? 'Still loading' : 'Models failed to load';
+    const rb = $('load-retry'); if (rb) rb.classList.remove('hidden');
+    return;
+  }
   buildWorldActors();
   applyTheme('office');
+  // compile-time materials created before the shadow pass exist keep their old program; refresh once
+  scene.traverse((o) => { if (o.isMesh && o.material && o.material.isMeshStandardMaterial) o.material.needsUpdate = true; });
   loaded = true;
   setLoadProgress(100, 'Ready');
   window.__vibeReady = true;
@@ -994,8 +1137,9 @@ function renderHome() {
   $('home-rank').textContent = r.name;
   $('home-rank-next').textContent = r.next ? 'Next: ' + r.next.name + ' at ' + r.next.need + (r.next.need === 1 ? ' floor' : ' floors') : 'Top of the ladder';
   $('home-rank-fill').style.width = Math.round(r.pct * 100) + '%';
+  const need = r.next ? Math.max(1, r.next.need - save.highestCleared) : 0;
   $('home-goal').textContent = r.next
-    ? 'Goal: clear ' + r.next.need + (r.next.need === 1 ? ' floor' : ' floors') + ' to reach ' + r.next.name + ' (+' + r.next.reward + ' credits).'
+    ? 'Goal: clear ' + need + (need === 1 ? ' more floor' : ' more floors') + ' to reach ' + r.next.name + ' (+' + r.next.reward + ' credits).'
     : 'Goal: you took it public. Chase a higher best team next.';
   $('home-best').textContent = fmt(best);
   $('home-top').textContent = String(save.highestCleared);
@@ -1096,7 +1240,7 @@ function resetProgress() {
   const keptSettings = { ...save.settings };
   save = normalizeSave(JSON.stringify({ settings: keptSettings }), 0);
   best = 0; coins = 0; upgrades = {}; paused = false; page = null; shiftEarned = 0; lastResult = null;
-  missions = makeMissions(1); missionCounters = blankCounters(); runTokens = 0; runFirewallHit = false; curStreak = 0; runBestStreak = 0; history = []; tokenBonus = 0;
+  missions = makeMissions(1); missionCounters = blankCounters(); runTokens = 0; runTokensTotal = 0; runFirewallHit = false; curStreak = 0; runBestStreak = 0; history = []; tokenBonus = 0;
   applySettings(); persist(); goHome();
   toast(icon('check') + '<span>Progress reset. Settings kept.</span>');
   return true;
@@ -1153,6 +1297,8 @@ function checkAchievements() {
 }
 function syncMissionProgress() {
   const res = syncMissions(missions, missionCounters);
+  // Missions already completed and paid this shift stay done even after an attempt reset
+  res.list = res.list.map((m) => (m.done || !missions.some((p) => p.id === m.id && p.done)) ? m : { ...m, progress: m.target, done: true, justDone: false });
   missions = res.list;
   let added = 0;
   if (res.newlyDone.length) {
@@ -1198,7 +1344,10 @@ function beginFloor(f, opts = {}) {
   applyTheme(run.theme);
   army = run.start; incidents = run.incidents; gateIdx = 0;
   overdriveCharge = startOverdriveFor(upgrades); overdriveUntil = 0; undoLeft = undoCountFor(upgrades); tokenBonus = 0;
-  heroX = 0; heroTarget = 0; heroVX = 0; prevHeroX = 0; keyDir = 0; activePointer = null;
+  // Start the hero in the lane of the better first choice so an idle player is never auto-trapped
+  const firstA = gateResult(run.rows[0][0], run.start), firstB = gateResult(run.rows[0][1], run.start);
+  const firstLane = firstA >= firstB ? 0 : 1;
+  heroX = firstLane === 0 ? -LANE_X : LANE_X; heroTarget = heroX; heroVX = 0; prevHeroX = heroX; keyDir = 0; activePointer = null;
   history = []; scroll = 0; camBattle = 0; tapReadyAt = 0;
   runTokens = 0; runFirewallHit = false; curStreak = 0; runBestStreak = 0;
   visCount = Math.min(army, CROWD_MAX); armyShown = army; lastArmyTxt = '';
@@ -1210,8 +1359,14 @@ function beginFloor(f, opts = {}) {
   updateGateLabels();
 }
 
+function resetAttemptMissions() {
+  // Called when a floor is retried: unfinished mission progress restarts, completed ones stay earned
+  missionCounters = blankCounters(); runTokens = 0; runTokensTotal = 0;
+  missions = missions.map((m) => (m.done ? m : { ...m, progress: 0, justDone: false }));
+}
+
 function start() {
-  if (phase !== 'ready') return false;
+  if (!loaded || !MK.ready || phase !== 'ready') return false;
   unlockAudio(); sfx('start');
   save.runs++; shiftEarned = 0; runFirewallHit = false;
   missions = makeMissions(((save.runs * 2654435761) ^ daySeed(dateKey())) >>> 0);
@@ -1223,9 +1378,10 @@ function start() {
 }
 
 function playDaily() {
-  if (phase !== 'ready') return false;
+  if (!loaded || !MK.ready || phase !== 'ready') return false;
   unlockAudio(); sfx('start');
-  shiftEarned = 0; page = null; missionCounters = blankCounters(); runTokens = 0;
+  shiftEarned = 0; page = null; missionCounters = blankCounters(); runTokens = 0; runTokensTotal = 0;
+  save.runs++; persist();
   beginFloor(0, { daily: dateKey() });
   setMusic('run');
   return true;
@@ -1234,6 +1390,7 @@ function playDaily() {
 function goHome() {
   clearTimeout(overlayTimer);
   phase = 'ready'; paused = false; page = null; battle = false; score = 0; newBest = false; endT = 0; lastResult = null; floor = 0;
+  runTokens = 0; runTokensTotal = 0;
   beginFloor(0, { showcase: true });
   phase = 'ready'; battle = false;
   applyTheme('office');
@@ -1262,6 +1419,8 @@ function retryFloor() {
   if (phase !== 'loss') return false;
   sfx('click');
   const wasDaily = !!(run && run.daily);
+  // A fresh attempt starts with empty mission counters, same as start()
+  resetAttemptMissions();
   if (wasDaily) beginFloor(0, { daily: true }); else beginFloor(floor);
   setMusic('run'); return true;
 }
@@ -1314,11 +1473,12 @@ function passGate(g, lane) {
   const before = army;
   const od = overdriveActive();
   const after = gateResult(op, army, { term: termLevel(), overdrive: od });
-  history.push({ army: before, gate: g, charge: overdriveCharge, curStreak, runBestStreak, runFirewallHit, tokenBonus, runTokens, counters: { ...missionCounters } });
+  history.push({ army: before, gate: g, charge: overdriveCharge, overdriveUntil, elapsed, curStreak, runBestStreak, runFirewallHit, tokenBonus, runTokens, runTokensTotal, counters: { ...missionCounters } });
   army = after;
   gateIdx = Math.max(gateIdx, g.i + 1);
   if (!od) overdriveCharge = Math.min(1, overdriveCharge + OVERDRIVE_PER_GATE);
   g.flash = 1; g.fade = 1; g.trapPassed = trap && after < before;
+  for (const p of g.panels) { p.mat.opacity = 0; p.mesh.visible = false; } // passed cards must never ghost over the next row
   heroPop = 1; crowdPulse = 1; bumpArmy();
   if (g.fmat) g.fmat.color.setHex(g.trapPassed ? 0xb63a2f : 0x1e6b56);
   if (trap && od) { /* overdrive shrugs the trap off: streak untouched */ }
@@ -1351,6 +1511,7 @@ function resolveHazard(h) {
   if (h.grp && hit) h.grp.visible = false;
   if (!hit) { popText('Dodged', 'cyan', true); curStreak++; runBestStreak = Math.max(runBestStreak, curStreak); return; }
   runFirewallHit = true;
+  curStreak = 0; // an outage hit breaks the gate streak
   const before = army;
   army = applyHazard(army, TRAP_RATIO);
   burst(hx, 1.3, PLAYER_Z + 0.3, 20, 0xff6b61, 5.4); shake = Math.max(shake, 0.95); flash('255,107,97', 0.36); sfx('gateBad'); haptic(30);
@@ -1364,7 +1525,7 @@ function resolveToken(t) {
   t.resolved = true;
   const tx = t.lane === 0 ? -LANE_X : LANE_X;
   if (Math.abs(heroX - tx) < 1.15) {
-    tokenBonus += 10; runTokens++; if (!(run && run.daily)) missionCounters.tokens = Math.max(missionCounters.tokens, runTokens);
+    tokenBonus += 10; runTokens++; runTokensTotal++; if (!(run && run.daily)) missionCounters.tokens = Math.max(missionCounters.tokens, runTokensTotal);
     t.collected = true; t.fly = 0.001;
     burst(tx, 1.1, PLAYER_Z + 0.3, 12, 0xf0b95a, 4.2); sfx('coin'); popText('+10 bonus', 'gold', true); heroPop = Math.max(heroPop, 0.6);
     refreshHUD();
@@ -1373,6 +1534,7 @@ function resolveToken(t) {
 
 function finalizeLoss() {
   save.bestStreak = Math.max(save.bestStreak, runBestStreak);
+  save.tokensCollected += runTokens;
   let added = 0;
   if (!(run && run.daily)) {
     missionCounters.streak = Math.max(missionCounters.streak, runBestStreak);
@@ -1401,9 +1563,12 @@ function loseNow() {
 function undoLastGate() {
   if (phase !== 'playing' || paused || battle || undoLeft <= 0 || !history.length) return false;
   const h = history.pop(), g = h.gate;
-  army = h.army; overdriveCharge = h.charge; overdriveUntil = 0;
+  army = h.army; overdriveCharge = h.charge;
+  // Momentum that was running when the gate was crossed keeps its remaining time instead of vanishing
+  const odLeft = h.overdriveUntil && h.elapsed != null ? Math.max(0, h.overdriveUntil - h.elapsed) : 0;
+  overdriveUntil = odLeft > 0 ? elapsed + odLeft : 0;
   curStreak = h.curStreak || 0; runBestStreak = h.runBestStreak || 0; runFirewallHit = !!h.runFirewallHit;
-  tokenBonus = h.tokenBonus || 0; runTokens = h.runTokens || 0; missionCounters = { ...blankCounters(), ...(h.counters || {}) };
+  tokenBonus = h.tokenBonus || 0; runTokens = h.runTokens || 0; runTokensTotal = h.runTokensTotal || 0; missionCounters = { ...blankCounters(), ...(h.counters || {}) };
   g.passed = false; g.flash = 0; g.offsetX = 0; g.fade = 1; g.trapPassed = false;
   // Put the undone gate back at the front of the queue and push everything behind it one slot back,
   // so the next gate the player meets is the one they rewound.
@@ -1413,11 +1578,18 @@ function undoLastGate() {
     gates[k].z -= GATE_GAP;
     if (gates[k].grp) gates[k].grp.position.z = gates[k].z;
   }
-  for (const h of hazards) if (h.afterGate >= g.i) { h.z -= GATE_GAP; if (h.grp) h.grp.position.z = h.z; }
-  for (const t of tokens) if (t.afterGate >= g.i) { t.z -= GATE_GAP; if (t.grp) t.grp.position.z = t.z; }
+  // Re-arm every hazard and token behind the undone gate so the rewound stretch plays out again
+  for (const hz of hazards) if (hz.afterGate >= g.i) {
+    hz.z -= GATE_GAP; hz.resolved = false; hz.hit = false;
+    if (hz.grp) { hz.grp.position.set(hz.lane === 0 ? -LANE_X : LANE_X, 1.35, hz.z); hz.grp.visible = true; hz.grp.scale.setScalar(1); }
+  }
+  for (const tk of tokens) if (tk.afterGate >= g.i) {
+    tk.z -= GATE_GAP; tk.resolved = false; tk.collected = false; tk.fly = 0;
+    if (tk.grp) { tk.grp.position.set(tk.lane === 0 ? -LANE_X : LANE_X, 1.08, tk.z); tk.grp.visible = true; tk.grp.scale.setScalar(1); }
+  }
   if (g.grp) {
     g.grp.visible = true; g.grp.position.set(0, 0, g.z); g.grp.scale.setScalar(1);
-    for (const p of g.panels) { p.mat.opacity = 1; p.key = ''; }
+    for (const p of g.panels) { p.mat.opacity = 1; p.mesh.visible = true; p.key = ''; }
     if (g.fmat) { g.fmat.opacity = 1; g.fmat.color.setHex(0xd9d0bf); }
   }
   gateIdx = g.i; undoLeft--;
@@ -1446,7 +1618,7 @@ function battleTap() {
   const now = performance.now();
   if (now - tapReadyAt < 55 || battleClock >= BATTLE_MS - 0.12) return;
   tapReadyAt = now; tapBonus += 1; sfx('tap'); bossHit = 1; heroPop = Math.max(heroPop, 0.5);
-  if (renderer) burst((Math.random() - 0.5) * 2.4, 1.6 + Math.random() * 3.2, boss.position.z + 1.1, 3, 0xf0b95a, 5);
+  if (renderer && boss) burst((Math.random() - 0.5) * 2.4, 1.6 + Math.random() * 3.2, boss.position.z + 1.1, 3, 0xf0b95a, 5);
   shake = Math.max(shake, 0.16);
   if (now - lastBossSfx > 110) { lastBossSfx = now; sfx('bossHit'); }
 }
@@ -1490,7 +1662,7 @@ function resolveBattle() {
       save.tokensCollected += runTokens;
       save.bestStreak = Math.max(save.bestStreak, runBestStreak);
       missionCounters.floors++;
-      if (grade === 'S' || grade === 'A') missionCounters.gradeB++;
+      if (grade !== 'C') missionCounters.gradeB++; // B or better clears the grade mission
       if (!runFirewallHit) missionCounters.clean++;
       missionCounters.crew = Math.max(missionCounters.crew, out.survivors);
       missionCounters.streak = Math.max(missionCounters.streak, runBestStreak);
@@ -1625,7 +1797,7 @@ function updateRun(dt) {
     g.offsetX = Math.sin(elapsed * 1.1 + g.i * 1.3) * run.config.sway * 0.35;
     if (g.grp) { g.grp.position.z = g.z; g.grp.position.x = g.offsetX; }
     if (g.z >= PLAYER_Z) {
-      const lane = (heroX - g.offsetX) < 0 ? 0 : 1;
+      const lane = heroX < g.offsetX ? 0 : 1;
       passGate(g, lane);
       if (phase !== 'playing') return;
     }
@@ -1775,7 +1947,11 @@ function updateVisuals(dt) {
 
   if (env) {
     env.position.z = ((env.position.z + adv) % ENV_SPACING + ENV_SPACING) % ENV_SPACING;
-    if (groundTex) groundTex.offset.y = (groundTex.offset.y - adv / 4) % 1;
+    if (groundTex) groundTex.offset.y = (groundTex.offset.y - adv / 4.03) % 1;
+    if (groundFloorSet) {
+      const off = ((groundFloorSet.diff.offset.y - adv / groundTileLen) % 1 + 1) % 1;
+      for (const k of ['diff', 'nor', 'rough', 'ao']) { const t = groundFloorSet[k]; if (t) t.offset.y = off; }
+    }
     const pos = dustGeo.attributes.position.array;
     for (let i = 0; i < DUST_N; i++) {
       const d = dustData[i];
@@ -1827,12 +2003,24 @@ function updateVisuals(dt) {
       g.grp.scale.setScalar(1 + k * 0.02 + Math.sin(time * 16) * 0.004 * k);
     }
     if (g.passed && g.fade > 0) {
-      g.fade = Math.max(0, g.fade - dt * 5.5);
+      g.fade = Math.max(0, g.fade - dt * 12);
       const o = g.fade;
       for (const p of g.panels) p.mat.opacity = o;
       if (g.fmat) g.fmat.opacity = o;
       if (g.deco) for (const d of g.deco) d.visible = o > 0.08;
       if (g.fade <= 0 && g.z > PLAYER_Z) g.grp.visible = false;
+    } else if (!g.passed) {
+      // Swing the two cards outward over the last stretch so they never cover the hero at the crossing
+      const near = clamp((g.z + 1.7) / 1.7, 0, 1);
+      const open = near * near * (3 - 2 * near) * 2.0;
+      // Dim gate rows further than ~2 ahead so far cards never pile into an unreadable wall
+      const far = clamp((-g.z - 22) / 14, 0, 1);
+      const baseOp = 1 - far * 0.72;
+      const showFar = baseOp > 0.24;
+      for (const p of g.panels) {
+        p.mat.opacity = baseOp; p.mesh.visible = showFar; p.mesh.position.x = (p === g.panels[0] ? -1.74 - open : 1.74 + open);
+      }
+      if (g.fmat) g.fmat.opacity = baseOp;
     }
   }
   for (const t of tokens) {
@@ -1923,6 +2111,8 @@ addEventListener('keyup', (e) => {
 });
 
 function wireUI() {
+  const lrb = $('load-retry');
+  if (lrb) lrb.addEventListener('click', () => { try { location.reload(); } catch {} });
   document.querySelectorAll('[data-ic]').forEach((el) => {
     const n = el.dataset.ic;
     if (el.classList.contains('nav-btn')) el.insertAdjacentHTML('afterbegin', icon(n));
@@ -1937,6 +2127,7 @@ function wireUI() {
   click('btn-resume', () => setPaused(false));
   click('btn-pause-restart', () => {
     setPaused(false);
+    resetAttemptMissions();
     if (run && run.daily) beginFloor(0, { daily: true }); else beginFloor(floor);
     setMusic('run');
   });
@@ -2006,8 +2197,10 @@ function runSelfTests() {
     ok('readyState', phase === 'ready' && omState().phase === 'ready' && omState().running === false && army === START_ARMY && !scrHome.classList.contains('hidden') && hudEl.classList.contains('hidden'), 'phase=' + phase + ' army=' + army);
     start();
     ok('startBegins', phase === 'playing' && omState().running === true && omState().phase === 'playing' && gates.length === 6 && omState().totalGates === 6, 'phase=' + phase + ' gates=' + gates.length);
+    ok('startsInSafeLane', heroX === -LANE_X && heroTarget === -LANE_X, 'heroX=' + heroX);
     passGate(gates[0], 0);
     ok('leftGateApplies', army === 18 && gates[0].passed === true && gateIdx === 1 && gates[0].ops[0] === '+8', 'army=' + army);
+    ok('passedCardsHidden', gates[0].panels.every((p) => p.mesh.visible === false), 'passed panels hidden');
     passGate(gates[1], 1);
     ok('rightGateApplies', army === 36 && gates[1].passed === true && gateIdx === 2, 'army=' + army);
     ok('undoRewinds', undoLastGate() === true && army === 18 && gates[1].passed === false && gateIdx === 1 && undoLeft === 0, 'army=' + army);
@@ -2128,6 +2321,7 @@ window.__omGame = {
   start, restart, runSelfTests,
   debug: {
     setHero: (x) => { heroTarget = clamp(Number(x) || 0, -HERO_MAX, HERO_MAX); heroX = heroTarget; },
+    hero: () => ({ x: heroX, target: heroTarget }),
     gateInfo: () => gates.map((g) => ({ z: Number(g.z.toFixed(2)), passed: g.passed, i: g.i, ops: g.ops })),
     best: () => (run && run.best ? run.best.slice() : []),
     tap: () => battleTap(), overdrive: () => activateOverdrive(), undo: () => undoLastGate(),
@@ -2162,16 +2356,24 @@ function frame(ms) {
   requestAnimationFrame(frame);
 }
 
-loadSave();
-applySettings();
-wireUI();
-updateSoundBtn();
-resize();
-if (canRender) {
-  applyTheme('office');
-  loadAssets().then(() => finishLoading(), (e) => finishLoading(e));
-  setTimeout(() => { if (!loaded) finishLoading(new Error('asset timeout')); }, 15000);
-} else {
-  finishLoading(new Error('no webgl'));
+async function boot() {
+  // Host SDK storage hydrates asynchronously; wait for it (bounded) so a returning player's save is never overwritten by defaults
+  try {
+    const ready = globalThis.__ogSdkStorage && globalThis.__ogSdkStorage.ready;
+    if (ready && typeof ready.then === 'function') await Promise.race([ready.catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
+  } catch {}
+  loadSave();
+  applySettings();
+  wireUI();
+  updateSoundBtn();
+  resize();
+  if (canRender) {
+    applyTheme('office');
+    loadAssets().then(() => finishLoading(), (e) => finishLoading(e));
+    setTimeout(() => { if (!loaded) finishLoading(new Error('asset timeout')); }, 15000);
+  } else {
+    finishLoading(new Error('no webgl'));
+  }
+  requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+boot();

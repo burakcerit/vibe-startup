@@ -15,7 +15,7 @@
   "likes": 0,
   "dislikes": 0,
   "createdAt": "2026-12-28T08:30:00.000Z",
-  "updatedAt": "2026-12-28T11:12:10.137Z",
+  "updatedAt": "2026-12-28T12:39:42.164Z",
   "rawPrompt": "Steer a smiling robot founder and a growing team of office workers along a warm 3D office runway. Choose boost gates (+ and ×) over trap gates (− and ÷), dodge outages, collect bonus tokens, fire Momentum and rewind a bad pick. Then tap to push past the Prod tower and outnumber its incident count to clear the floor. Climb from side project to IPO, buy upgrades in the lab, take the daily challenge and finish three shift missions at a time.",
   "cover": "assets/cover.png",
   "visualRevision": "08707079-dcbf-4ffb-b69f-3b66a4c7dfd3",
@@ -23,7 +23,7 @@
   "visualVerification": {
     "status": "verified",
     "revision": "08707079-dcbf-4ffb-b69f-3b66a4c7dfd3",
-    "checkedAt": "2026-12-28T11:10:38.015Z",
-    "contactSheetPath": "/Volumes/T7/z6_Coding Projects/opengame-workspace/.diagnostics/playtests/vibe-startup/test-e330c5bf-d149-49fe-96f3-e6d7a3f78f88-1-sheet-c4d215a9.jpg"
+    "checkedAt": "2026-12-28T12:39:02.573Z",
+    "contactSheetPath": "/Volumes/T7/z6_Coding Projects/opengame-workspace/.diagnostics/playtests/vibe-startup/test-db1c786f-29ee-4cf3-bd79-a531585a670a-1-sheet-54fd9393.jpg"
   }
 }
