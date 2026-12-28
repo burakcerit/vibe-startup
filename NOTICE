@@ -4,3 +4,9 @@ The full license text is in LICENSE.
 
 Everything else in this folder (index.html, logic.js, assets/cover.png) is
 original work for Vibe Startup: Survive Prod.
+
+3D models in assets/models/ are by Kenney (https://kenney.nl) and released under
+CC0 1.0 Universal (public domain). See assets/models/CREDITS.md.
+
+Fonts in assets/fonts/ (Bungee, Chakra Petch) are licensed under the SIL Open
+Font License 1.1.

@@ -15,7 +15,7 @@
   "likes": 0,
   "dislikes": 0,
   "createdAt": "2026-12-28T08:30:00.000Z",
-  "updatedAt": "2026-12-28T08:59:16.325Z",
+  "updatedAt": "2026-12-28T09:29:45.356Z",
   "rawPrompt": "Steer a glowing robot founder and a growing swarm of vibe-coders down a neon 3D runway. Pick +, x and / gates over traps, dodge firewalls, grab SHIP IT tokens, pop OVERDRIVE and undo a bad pick. Then tap-charge the clash with the PROD tower and outnumber its incidents to deploy. One thumb, 12-20 second floors, endless climb.",
   "cover": "assets/cover.png",
   "visualRevision": "08707079-dcbf-4ffb-b69f-3b66a4c7dfd3",
@@ -23,7 +23,7 @@
   "visualVerification": {
     "status": "verified",
     "revision": "08707079-dcbf-4ffb-b69f-3b66a4c7dfd3",
-    "checkedAt": "2026-12-28T08:58:25.913Z",
-    "contactSheetPath": "/Volumes/T7/z6_Coding Projects/opengame-workspace/.diagnostics/playtests/vibe-startup/test-7140fe6e-3cd2-42e5-92cb-813426f38c91-1-sheet-b30d7cdb.jpg"
+    "checkedAt": "2026-12-28T09:28:44.133Z",
+    "contactSheetPath": "/Volumes/T7/z6_Coding Projects/opengame-workspace/.diagnostics/playtests/vibe-startup/test-170d62e4-b7dd-4dfa-8cb7-daf98e96089b-1-sheet-eed0391a.jpg"
   }
 }
