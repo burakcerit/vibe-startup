@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#070a10">
+<link rel="icon" href="data:,">
+<title>Vibe Startup: Survive Prod</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05070c;touch-action:none}
+  body{display:flex;align-items:center;justify-content:center;font-family:ui-rounded,system-ui,-apple-system,sans-serif}
+  canvas{display:block;width:min(100vw,56.25vh);height:min(100vh,177.77778vw);width:min(100vw,56.25dvh);height:min(100dvh,177.77778vw);touch-action:none;user-select:none;-webkit-user-select:none;outline:none}
+</style>
+<script src="./sdk.js"></script>
+</head>
+<body>
+<canvas aria-label="Vibe Startup: Survive Prod"></canvas>
+<script type="module">
+import {
+  START_ARMY, MAX_ARMY, GATE_ROWS, GATE_COUNT, SPEED, TRIGGER_Y, ROW_GAP, START_Y, RUNNER_Y,
+  T, applyOp, isTrap, makeGates, maxArmyPath, incidentTarget, logicSelfTests,
+} from './logic.js';
+
+const canvas = document.querySelector('canvas'), c = canvas.getContext('2d');
+const W = 360, H = 640;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const zh = (navigator.language || '').toLowerCase().startsWith('zh');
+const TZ = (en, zhTxt) => (zh ? zhTxt : en);
+document.documentElement.lang = zh ? 'zh-CN' : 'en';
+
+const COL = {
+  gold: '#f5c542', cyan: '#3ef0d0', magenta: '#ff4d8d', ink: '#e9f1f7', sub: '#93a9bf',
+  good: '#0d2f2e', goodEdge: '#3ef0d0', bad: '#34101c', badEdge: '#ff4d8d', dark: '#06121a',
+  panel: '#0a1422', panelEdge: '#1f3550',
+};
+const SOUND_HIT = { x: 284, y: 0, w: 70, h: 68 };
+const STORE_KEY = 'vibe-startup:best';
+
+let phase = 'ready', battle = false, battleClock = 0, battleCarry = 0, elapsed = 0, score = 0, best = 0, newBest = false, result = '';
+let endAt = -1e9, anim = 0, last = 0, shake = 0, flash = 0, battleFlash = 0;
+let army = START_ARMY, incidents = 0, incidentMax = incidentTarget(), battleStartArmy = 0;
+let gates = makeGates(), particles = [], labels = [];
+let runnerX = 180, keyDir = 0, activePointer = null, muted = false, testing = false;
+let audio = null, musicGain = null, seqTimer = null, nextStep = 0, stepIdx = 0;
+
+try {
+  const raw = (window.__ogSdkStorage && window.__ogSdkStorage.getItem(STORE_KEY)) || localStorage.getItem(STORE_KEY);
+  const n = Number(raw);
+  if (Number.isFinite(n) && n > 0) best = Math.floor(n);
+} catch {}
+
+function saveBest() {
+  if (testing) return;
+  try {
+    const v = String(best);
+    if (window.__ogSdkStorage) window.__ogSdkStorage.setItem(STORE_KEY, v);
+    localStorage.setItem(STORE_KEY, v);
+  } catch {}
+}
+
+/* ---------- canvas sizing ---------- */
+function fit() {
+  const d = Math.min(devicePixelRatio || 1, 2), r = canvas.getBoundingClientRect();
+  canvas.width = Math.max(1, Math.round(r.width * d));
+  canvas.height = Math.max(1, Math.round(r.height * d));
+}
+addEventListener('resize', fit);
+fit();
+
+/* ---------- audio ---------- */
+const STEP_DUR = 60 / 112 / 4;
+const BARS = [
+  { root: 110.0, scale: [0, 3, 7, 10, 12] },   // A minor
+  { root: 87.31, scale: [0, 4, 7, 11, 12] },   // F
+  { root: 130.81, scale: [0, 4, 7, 12, 16] },  // C
+  { root: 98.0, scale: [0, 4, 7, 10, 12] },    // G
+];
+const ARP = [0, 1, 2, 4, 2, 1, 3, 4, 0, 2, 4, 3, 2, 1, 0, 2];
+
+function wake() {
+  if (!audio) {
+    const A = window.AudioContext || window.webkitAudioContext;
+    if (A) { try { audio = new A(); } catch {} }
+  }
+  if (audio && audio.state === 'suspended') audio.resume().catch(() => {});
+  if (audio && !musicGain) startMusic();
+}
+function applyMute() {
+  if (musicGain && audio) { try { musicGain.gain.setTargetAtTime(muted ? 0 : 0.5, audio.currentTime, 0.02); } catch {} }
+}
+function mnote(freq, t, dur, type, vol, slideTo) {
+  if (!audio || !musicGain) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(Math.max(20, freq), t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(musicGain);
+  o.start(t); o.stop(t + dur + 0.03);
+}
+function startMusic() {
+  if (!audio || musicGain) return;
+  musicGain = audio.createGain();
+  musicGain.gain.value = muted ? 0 : 0.5;
+  musicGain.connect(audio.destination);
+  nextStep = audio.currentTime + 0.08;
+  stepIdx = 0;
+  seqTimer = setInterval(scheduleMusic, 40);
+}
+function scheduleMusic() {
+  if (!audio || !musicGain) return;
+  if (audio.state !== 'running') return;
+  if (nextStep < audio.currentTime - 0.25) nextStep = audio.currentTime + 0.05;
+  while (nextStep < audio.currentTime + 0.14) {
+    scheduleStep(stepIdx, nextStep);
+    stepIdx = (stepIdx + 1) % 64;
+    nextStep += STEP_DUR;
+  }
+}
+function scheduleStep(step, t) {
+  const bar = Math.floor(step / 16) % 4, s = step % 16, ch = BARS[bar], r = ch.root;
+  if (s % 2 === 0) mnote(s === 6 || s === 14 ? r * 1.5 : r / 2, t, STEP_DUR * 1.7, 'triangle', 0.10);
+  if (s % 4 === 0) mnote(150, t, 0.1, 'sine', 0.24, 44);
+  if (s === 4 || s === 12) mnote(1300, t, 0.03, 'square', 0.012);
+  const idx = ARP[s];
+  const semi = ch.scale[idx % ch.scale.length] + (s >= 8 ? 12 : 0);
+  mnote(r * 2 * Math.pow(2, semi / 12), t, STEP_DUR * 0.9, 'square', 0.02);
+  if (s === 0) { mnote(r * 2, t, STEP_DUR * 15, 'sine', 0.024); mnote(r * 3, t, STEP_DUR * 15, 'sine', 0.014); }
+}
+function sfx(freq, dur, type = 'triangle', vol = 0.06, to = null, delay = 0) {
+  if (!audio || muted || audio.state !== 'running') return;
+  const t = audio.currentTime + delay;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(Math.max(20, freq), t);
+  if (to) o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(audio.destination);
+  o.start(t); o.stop(t + dur + 0.03);
+}
+const gateSfx = () => { sfx(660, 0.12, 'triangle', 0.07, 1040); sfx(990, 0.1, 'square', 0.025, 1320, 0.05); };
+const hitSfx = () => sfx(180, 0.2, 'sawtooth', 0.06, 90);
+const riseSfx = () => { sfx(300, 0.3, 'triangle', 0.07, 900); sfx(600, 0.25, 'triangle', 0.05, 1200, 0.12); };
+const winSfx = () => [523, 659, 784, 1047].forEach((f, i) => sfx(f, 0.22, 'triangle', 0.07, null, i * 0.09));
+const loseSfx = () => [330, 262, 196, 131].forEach((f, i) => sfx(f, 0.24, 'sawtooth', 0.05, null, i * 0.12));
+
+/* ---------- drawing primitives ---------- */
+function rect(x, y, w, h, color) { c.fillStyle = color; c.fillRect(x, y, w, h); }
+function rr(x, y, w, h, r, color, alpha = 1) { c.save(); c.globalAlpha = alpha; c.fillStyle = color; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); c.restore(); }
+function rrs(x, y, w, h, r, color, lw = 1.5, alpha = 1) { c.save(); c.globalAlpha = alpha; c.strokeStyle = color; c.lineWidth = lw; c.beginPath(); c.roundRect(x, y, w, h, r); c.stroke(); c.restore(); }
+function circle(x, y, r, color, alpha = 1) { c.save(); c.globalAlpha = alpha; c.fillStyle = color; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); c.restore(); }
+function text(s, x, y, size = 18, color = COL.ink, align = 'center', weight = 800) {
+  c.save();
+  c.fillStyle = color;
+  c.font = `${weight} ${size}px ui-rounded, system-ui, -apple-system, sans-serif`;
+  c.textAlign = align; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
+  c.strokeStyle = '#040810'; c.lineWidth = Math.max(2, size * 0.13);
+  c.strokeText(s, x, y); c.fillText(s, x, y);
+  c.restore();
+}
+
+/* ---------- particles & floating labels ---------- */
+function burst(x, y, color, n = 14) {
+  if (reduced) return;
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, sp = 40 + Math.random() * 170;
+    particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, t: 0.5 + Math.random() * 0.3, color, size: 1.5 + Math.random() * 2.2 });
+  }
+  if (particles.length > 240) particles.splice(0, particles.length - 240);
+}
+function pop(t, x = 180, y = 330, color = '#fff0a8') {
+  labels.push({ text: t, x, y, color, t: 1 });
+  if (labels.length > 24) labels.shift();
+}
+function impact(x, y, color = '#fff4b0', amount = 20) {
+  burst(x, y, color, amount);
+  if (!reduced) { flash = 0.12; shake = Math.max(shake, 4); }
+}
+function stepFx(dt) {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 210 * dt;
+    if (p.t <= 0) particles.splice(i, 1);
+  }
+  for (let i = labels.length - 1; i >= 0; i--) {
+    const l = labels[i];
+    l.t -= dt; l.y -= dt * 48;
+    if (l.t <= 0) labels.splice(i, 1);
+  }
+}
+
+/* ---------- game rules ---------- */
+function setRunner(x) { runnerX = Math.max(50, Math.min(310, x)); }
+function gatesPassed() { let n = 0; for (const g of gates) if (g.done) n++; return n; }
+
+function crossGate(g) {
+  g.done = true;
+  const side = runnerX < 180 ? 0 : 1;
+  const op = g.ops[side];
+  army = applyOp(op, army);
+  score = army;
+  const trap = isTrap(op);
+  pop(`${op} → ${army}`, Math.max(70, Math.min(290, runnerX)), 440, trap ? '#ff9dbb' : '#9ff7e6');
+  impact(runnerX, TRIGGER_Y + 14, trap ? COL.magenta : COL.cyan, trap ? 9 : 20);
+  if (trap) { hitSfx(); if (!reduced) shake = Math.max(shake, 7); } else gateSfx();
+  if (army <= 0) finish(false, TZ('No vibe coders left', 'Vibe coder kalmadı'));
+}
+
+function beginBattle() {
+  battle = true; battleClock = 0; battleCarry = 0;
+  battleStartArmy = Math.max(1, army);
+  incidentMax = incidentTarget();
+  incidents = incidentMax;
+  pop(TZ('HITTING PROD!', 'PROD\'A GİRİŞ!'), 180, 372, COL.gold);
+  riseSfx();
+}
+
+function finish(win, reason = '') {
+  if (phase !== 'playing') return;
+  phase = win ? 'win' : 'loss';
+  score = win ? army : 0;
+  result = reason || (win ? '' : TZ(`Incidents left: ${incidents}`, `Kalan incident: ${incidents}`));
+  newBest = false;
+  if (score > best) { best = score; newBest = true; }
+  saveBest();
+  endAt = performance.now();
+  battle = false; battleClock = 0; activePointer = null; keyDir = 0;
+  if (win) { impact(180, 300, COL.gold, 30); winSfx(); } else { loseSfx(); }
+}
+
+function start() {
+  if (phase === 'ready') { phase = 'playing'; elapsed = 0; endAt = -1e9; }
+}
+function restart() {
+  phase = 'ready'; battle = false; battleClock = 0; battleCarry = 0; elapsed = 0; score = 0; newBest = false; result = '';
+  endAt = -1e9; army = START_ARMY; incidents = 0; incidentMax = incidentTarget(); battleStartArmy = 0;
+  gates = makeGates(); particles = []; labels = []; shake = 0; flash = 0; battleFlash = 0;
+  runnerX = 180; keyDir = 0; activePointer = null;
+}
+
+function update(dt) {
+  if (keyDir && !battle) setRunner(runnerX + keyDir * 430 * dt);
+  if (!battle) {
+    for (const g of gates) {
+      if (g.done) continue;
+      g.y += SPEED * dt;
+      if (g.y >= TRIGGER_Y) { crossGate(g); if (phase !== 'playing') return; }
+    }
+    if (gates.every((g) => g.done)) beginBattle();
+  } else {
+    battleClock += dt;
+    battleCarry += (Math.max(battleStartArmy, incidentMax) / 2.3) * dt;
+    const loss = Math.min(army, incidents, Math.floor(battleCarry));
+    if (loss > 0) {
+      battleCarry -= loss; army -= loss; incidents -= loss; battleFlash = 0.14;
+      burst(180, 330, COL.magenta, 3); burst(180, 480, COL.cyan, 2);
+      hitSfx();
+    }
+    if (army <= 0 || incidents <= 0) finish(incidents <= 0 && army > 0, TZ(`Incidents left: ${incidents}`, `Kalan incident: ${incidents}`));
+    else if (battleClock > 9) finish(army > incidents, TZ(`Incidents left: ${incidents}`, `Kalan incident: ${incidents}`));
+  }
+}
+
+/* ---------- render ---------- */
+function drawBg() {
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#06090f'); g.addColorStop(0.5, '#0a1322'); g.addColorStop(1, '#06090f');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.save();
+  c.strokeStyle = 'rgba(245,197,66,0.055)'; c.lineWidth = 1;
+  const off = reduced ? 0 : (anim * 26) % 36;
+  for (let x = 0; x <= W; x += 36) { c.beginPath(); c.moveTo(x + 0.5, 0); c.lineTo(x + 0.5, H); c.stroke(); }
+  for (let y = -36 + off; y <= H; y += 36) { c.beginPath(); c.moveTo(0, y + 0.5); c.lineTo(W, y + 0.5); c.stroke(); }
+  c.restore();
+  rr(20, 88, 320, 552, 16, '#070c15', 0.88);
+  c.save(); c.beginPath(); c.rect(22, 90, 316, 548); c.clip();
+  c.strokeStyle = 'rgba(62,240,208,0.07)'; c.lineWidth = 2;
+  const yoff = reduced ? 0 : (anim * SPEED) % 56;
+  for (let y = -56 + yoff; y < H + 56; y += 56) for (const x of [90, 180, 270]) {
+    c.beginPath(); c.moveTo(x - 8, y + 10); c.lineTo(x, y); c.lineTo(x + 8, y + 10); c.stroke();
+  }
+  c.restore();
+  rrs(20, 88, 320, 552, 16, '#1c2c40', 2, 0.9);
+  const rail = reduced ? 0 : (anim * SPEED) % 68;
+  for (let i = 0; i < 9; i++) {
+    const yy = 100 + i * 68 + rail;
+    if (yy < 632) { rect(16, yy, 4, 12, COL.gold); rect(340, yy, 4, 12, COL.cyan); }
+  }
+}
+
+function drawScan() {
+  c.save(); c.setLineDash([6, 8]); c.strokeStyle = 'rgba(62,240,208,0.24)'; c.lineWidth = 1.5;
+  c.beginPath(); c.moveTo(26, TRIGGER_Y); c.lineTo(334, TRIGGER_Y); c.stroke(); c.restore();
+}
+
+function drawGate(g) {
+  const selected = runnerX < 180 ? 0 : 1;
+  const active = g.y > 80 && g.y < 560;
+  const h = 62, w = 134;
+  for (let i = 0; i < 2; i++) {
+    const op = g.ops[i], trap = isTrap(op);
+    const x = i === 0 ? 34 : 192, y = g.y - h / 2;
+    const sel = active && i === selected;
+    const edge = trap ? COL.badEdge : COL.goodEdge;
+    if (sel) {
+      c.save(); c.shadowColor = edge; c.shadowBlur = 18;
+      rr(x, y, w, h, 12, trap ? COL.bad : COL.good);
+      c.restore();
+    }
+    rr(x, y, w, h, 12, trap ? COL.bad : COL.good, sel ? 1 : 0.72);
+    rrs(x, y, w, h, 12, edge, sel ? 2.6 : 1.3, sel ? 1 : 0.6);
+    if (sel) { rect(x + 10, y + h - 5, w - 20, 3, edge); }
+    text(op, x + w / 2, g.y + 1, sel ? 27 : 25, trap ? '#ffb3cc' : '#a6f8e8');
+    text('→ ' + applyOp(op, army), x + w / 2, g.y + 21, 12, sel ? '#ffffff' : '#7f97ab', 'center', 700);
+  }
+}
+
+function drawRack(big) {
+  if (big) {
+    const x = 105, y = 176, w = 150, h = 138;
+    c.save(); c.shadowColor = COL.magenta; c.shadowBlur = 22; rr(x, y, w, h, 14, '#141b2a'); c.restore();
+    rrs(x, y, w, h, 14, COL.gold, 2.5);
+    text('PROD', 180, y + 27, 20, COL.gold);
+    for (let r = 0; r < 5; r++) {
+      const ry = y + 39 + r * 19;
+      rr(x + 12, ry, w - 24, 14, 4, '#0a0f1a');
+      rrs(x + 12, ry, w - 24, 14, 4, '#22344c', 1);
+      for (let k = 0; k < 9; k++) {
+        const on = (Math.floor(anim * 5) + k + r) % 3 !== 0;
+        rect(x + 18 + k * 13, ry + 4, 6, 6, on ? (k % 3 === 0 ? COL.cyan : k % 3 === 1 ? COL.gold : COL.magenta) : '#1a2636');
+      }
+    }
+    // health bars
+    const scale = Math.max(1, battleStartArmy, incidentMax);
+    const bw = 148, by = 94;
+    rr(24, by, bw, 11, 6, '#0c1622');
+    const aw = Math.max(2, bw * Math.min(1, army / scale));
+    c.save(); c.shadowColor = COL.cyan; c.shadowBlur = 8 + (battleFlash > 0 ? 12 : 0); rr(24, by, aw, 11, 6, COL.cyan); c.restore();
+    rr(188, by, bw, 11, 6, '#0c1622');
+    const iw = Math.max(2, bw * Math.min(1, incidents / scale));
+    c.save(); c.shadowColor = COL.magenta; c.shadowBlur = 8 + (battleFlash > 0 ? 12 : 0); rr(336 - iw, by, iw, 11, 6, COL.magenta); c.restore();
+    text(TZ('TEAM ', 'EKİP ') + army, 24, by + 28, 12, '#a6f8e8', 'left');
+    text(TZ('INCIDENTS ', 'INCIDENT ') + incidents, 336, by + 28, 12, '#ffb3cc', 'right');
+  } else {
+    const x = 130, y = 94, w = 100, h = 46;
+    rr(x, y, w, h, 10, '#111827');
+    rrs(x, y, w, h, 10, COL.gold, 2, 0.95);
+    text('PROD', 180, y + 20, 14, COL.gold);
+    for (let k = 0; k < 8; k++) {
+      const on = (Math.floor(anim * 5) + k) % 3 !== 0;
+      rect(x + 14 + k * 9.5, y + 28, 6, 6, on ? (k % 2 ? COL.cyan : COL.gold) : '#1a2636');
+    }
+    rr(108, y + h - 9, 144, 21, 10, '#070c15', 0.97);
+    rrs(108, y + h - 9, 144, 21, 10, COL.magenta, 1, 0.75);
+    text(TZ('INCIDENTS ', 'INCIDENT ') + incidentTarget(), 180, y + h + 6.5, 11.5, '#ff9dbb');
+  }
+}
+
+function drawSquad() {
+  circle(runnerX, 507, 34, 'rgba(62,240,208,0.07)');
+  const n = Math.min(army, 120);
+  const spread = Math.min(52, 20 + Math.sqrt(army) * 1.35);
+  const rot = reduced ? 0 : anim * 0.5;
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.39996 + rot;
+    const r = spread * Math.sqrt((i + 0.5) / n);
+    const x = runnerX + Math.cos(a) * r * 1.15;
+    const y = RUNNER_Y + Math.sin(a) * r * 0.62 + (reduced ? 0 : Math.sin(anim * 9 + i) * 1.1);
+    const col = i % 5 === 0 ? COL.gold : (i % 2 ? COL.cyan : '#8fb8ff');
+    c.fillStyle = col;
+    c.beginPath(); c.roundRect(x - 3.3, y - 4.2, 6.6, 7.6, 1.8); c.fill();
+    c.fillStyle = COL.dark;
+    c.fillRect(x - 2.1, y - 1.4, 1.4, 1.6); c.fillRect(x + 0.7, y - 1.4, 1.4, 1.6);
+  }
+  const by = RUNNER_Y - spread * 0.62 - 32;
+  rr(runnerX - 24, by, 48, 20, 10, '#0a1422', 0.94);
+  rrs(runnerX - 24, by, 48, 20, 10, COL.gold, 1.4);
+  text(String(army), runnerX, by + 14.5, 13, COL.gold);
+}
+
+function drawIncidents() {
+  const n = Math.min(incidents, 80);
+  const spread = Math.min(58, 16 + Math.sqrt(Math.max(1, incidents)) * 1.5);
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.39996 - (reduced ? 0 : anim * 1.1);
+    const r = spread * Math.sqrt((i + 0.5) / Math.max(1, n));
+    const x = 180 + Math.cos(a) * r * 1.25, y = 336 + Math.sin(a) * r * 0.56;
+    c.save();
+    c.translate(x, y);
+    c.rotate(Math.PI / 4 + (reduced ? 0 : Math.sin(anim * 3 + i) * 0.35));
+    c.fillStyle = i % 4 === 0 ? COL.magenta : '#c9184a';
+    c.fillRect(-4, -4, 8, 8);
+    c.fillStyle = '#ffd6e2'; c.fillRect(-1.5, -2.5, 2, 2);
+    c.restore();
+  }
+}
+
+function drawParticles() {
+  for (const p of particles) circle(p.x, p.y, p.size, p.color, Math.min(1, p.t * 2));
+}
+function drawLabels() {
+  for (const l of labels) {
+    const grow = Math.sin(Math.min(1, (1 - l.t) * 3) * Math.PI);
+    text(l.text, l.x, l.y, 17 + grow * 7, l.color);
+  }
+}
+
+function drawHud() {
+  rr(8, 8, 344, 76, 14, '#0a1220', 0.94);
+  rrs(8, 8, 344, 76, 14, COL.panelEdge, 1.5);
+  text(TZ('VIBE STARTUP', 'VIBE STARTUP'), 20, 31, 13, COL.gold, 'left');
+  const passed = gatesPassed();
+  const stage = battle ? TZ('DEPLOYING…', 'DEPLOY…') : (phase === 'win' ? TZ('DEPLOYED', 'DEPLOY TAMAM') : TZ(`GATE ${Math.min(GATE_COUNT, passed + 1)}/${GATE_COUNT}`, `KAPI ${Math.min(GATE_COUNT, passed + 1)}/${GATE_COUNT}`));
+  text(stage, 20, 51, 11, COL.sub, 'left', 700);
+  text(TZ('TEAM ', 'EKİP ') + army, 180, 43, army >= 100 ? 21 : 24, COL.gold);
+  text('BEST ' + best, 338, 28, 11, COL.sub, 'right', 700);
+  text(muted ? 'SND OFF' : 'SND ON', 338, 51, 11, muted ? '#ff7d9c' : COL.cyan, 'right', 700);
+}
+
+function drawButton(x, y, w, h, color, label, textColor) {
+  rr(x, y, w, h, 14, color);
+  c.save(); c.shadowColor = color; c.shadowBlur = 14; rr(x, y, w, h, 14, color, 0.35); c.restore();
+  text(label, x + w / 2, y + h / 2 + 7, 19, textColor);
+}
+
+function drawReady() {
+  rr(22, 122, 316, 362, 18, '#081120', 0.985);
+  rrs(22, 122, 316, 362, 18, COL.gold, 2);
+  for (const [cx, cy] of [[30, 130], [330, 130], [30, 476], [330, 476]]) rect(cx - 4, cy - 1.5, 8, 3, COL.gold);
+  text('VIBE STARTUP', 180, 180, 34, COL.gold);
+  text('SURVIVE PROD', 180, 212, 19, COL.cyan);
+  rect(66, 226, 228, 1.5, '#24384f');
+  const lines = [
+    ['1', TZ('Drag left / right to steer your robot crew', 'Robot ekibini sağa sola sürükle')],
+    ['2', TZ('Pick the brighter gate — it does the math', 'Parlak kapıyı seç — matematiği o yapar')],
+    ['3', TZ('8 gates, then your crew hits PROD', '8 kapı, sonra ekip PROD\'a girer')],
+    ['4', TZ('Outnumber the incidents to deploy', 'Deploy için incident sayısını geç')],
+  ];
+  lines.forEach((l, i) => {
+    const y = 256 + i * 30;
+    rr(46, y - 14, 18, 18, 5, i === 3 ? COL.magenta : COL.cyan, 0.18);
+    text(l[0], 55, y, 11, i === 3 ? '#ff9dbb' : COL.cyan);
+    text(l[1], 74, y, 12, '#dbe7f2', 'left', 600);
+  });
+  const pulse = reduced ? 0 : Math.sin(anim * 4) * 2;
+  drawButton(70, 392 - pulse / 2, 220, 54 + pulse, COL.gold, TZ('TAP TO DEPLOY', 'DEPLOY İÇİN DOKUN'), '#0b0e14');
+  text(TZ('one thumb · ~15 sec run', 'tek parmak · ~15 sn'), 180, 468, 11, COL.sub, 'center', 700);
+}
+
+function drawEnd() {
+  const win = phase === 'win';
+  rr(28, 150, 304, 320, 18, '#081120', 0.97);
+  rrs(28, 150, 304, 320, 18, win ? COL.cyan : COL.magenta, 2);
+  if (win) {
+    text('DEPLOYED!', 180, 208, 36, COL.gold);
+    text('SURVIVED PROD', 180, 234, 15, COL.cyan);
+    text(String(army), 180, 308, 64, '#9ff7e6');
+    text('VIBE CODERS LIVE', 180, 332, 11, COL.sub, 'center', 700);
+    if (newBest) text('★ NEW BEST ★', 180, 356, 13, COL.gold);
+    else text('BEST ' + best, 180, 356, 12, COL.sub, 'center', 700);
+    drawButton(86, 384, 188, 52, COL.cyan, TZ('REDEPLOY ↻', 'TEKRAR DEPLOY ↻'), '#06121a');
+  } else {
+    text('ROLLED BACK', 180, 208, 32, COL.magenta);
+    text(result || TZ('Incidents won', 'Incidentlar kazandı'), 180, 238, 13, '#dbe7f2', 'center', 700);
+    text('0', 180, 306, 58, '#ff9dbb');
+    text('VIBE CODERS LIVE', 180, 330, 11, COL.sub, 'center', 700);
+    text('BEST ' + best, 180, 356, 12, COL.sub, 'center', 700);
+    drawButton(86, 384, 188, 52, COL.magenta, TZ('RETRY ↻', 'TEKRAR DENE ↻'), '#1a0410');
+  }
+}
+
+function render() {
+  c.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+  c.save();
+  if (shake > 0 && !reduced) c.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+  drawBg();
+  if (!battle) {
+    for (const g of gates) if (!g.done && g.y > 40 && g.y < 620) drawGate(g);
+    drawRack(false);
+    drawScan();
+  } else {
+    drawScan();
+    drawRack(true);
+    drawIncidents();
+  }
+  drawSquad();
+  drawParticles();
+  drawLabels();
+  c.restore();
+  drawHud();
+  if (phase === 'ready') drawReady();
+  else if (phase === 'win' || phase === 'loss') drawEnd();
+  if (phase === 'playing' && !battle && elapsed < 3.4) {
+    rr(58, 592, 244, 30, 15, '#0b1422', 0.92);
+    rrs(58, 592, 244, 30, 15, '#22364a', 1.2);
+    text(TZ('‹  drag to steer · pick a gate  ›', '‹  sürükle · kapı seç  ›'), 180, 612, 12, '#dbe7f2', 'center', 700);
+  }
+  if (flash > 0) { c.save(); c.globalAlpha = Math.min(0.22, flash * 1.8); rect(0, 0, W, H, '#ffffff'); c.restore(); }
+}
+
+/* ---------- input ---------- */
+function pointer(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
+canvas.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  wake();
+  const p = pointer(e);
+  if (p.x >= SOUND_HIT.x && p.y <= SOUND_HIT.h) { muted = !muted; applyMute(); return; }
+  sfx(560, 0.05, 'triangle', 0.04);
+  if (phase === 'ready') {
+    activePointer = e.pointerId; try { canvas.setPointerCapture(e.pointerId); } catch {}
+    setRunner(p.x); start(); return;
+  }
+  if (phase === 'win' || phase === 'loss') {
+    if (performance.now() - endAt > 220) { restart(); start(); }
+    return;
+  }
+  if (activePointer !== null) return;
+  activePointer = e.pointerId; try { canvas.setPointerCapture(e.pointerId); } catch {}
+  setRunner(p.x);
+});
+canvas.addEventListener('pointermove', (e) => { if (e.pointerId === activePointer) setRunner(pointer(e).x); });
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(ev, (e) => { if (e.pointerId === activePointer) activePointer = null; });
+
+addEventListener('keydown', (e) => {
+  const k = e.key;
+  if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); wake(); keyDir = -1; if (phase === 'ready') start(); }
+  else if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); wake(); keyDir = 1; if (phase === 'ready') start(); }
+  else if (k === ' ' || k === 'Enter') {
+    e.preventDefault(); wake();
+    if (phase === 'ready') start();
+    else if ((phase === 'win' || phase === 'loss') && performance.now() - endAt > 220) { restart(); start(); }
+  } else if (k === 'm' || k === 'M') { muted = !muted; applyMute(); }
+});
+addEventListener('keyup', (e) => {
+  const k = e.key;
+  if (k === 'ArrowLeft' || k === 'a' || k === 'A') { if (keyDir === -1) keyDir = 0; }
+  else if (k === 'ArrowRight' || k === 'd' || k === 'D') { if (keyDir === 1) keyDir = 0; }
+});
+
+/* ---------- om hook + self tests ---------- */
+const omPhase = () => (phase === 'win' ? 'win' : phase === 'loss' ? 'loss' : phase);
+const omState = () => {
+  const passed = gatesPassed();
+  return {
+    phase: omPhase(), running: phase === 'playing', tick: Math.round(elapsed * 60), score,
+    elapsed: Number(elapsed.toFixed(2)), muted, selfId: 'player-1',
+    players: { 'player-1': { connected: true, x: Math.round(runnerX * 10) / 10, z: Math.round(elapsed * SPEED) } },
+    army, incidents, targetIncidents: incidentMax, gatesPassed: passed, gateIndex: passed,
+    battle, best,
+  };
+};
+function runSelfTests() {
+  const checks = logicSelfTests();
+  const ok = (name, pass, detail) => { checks[name] = { pass: Boolean(pass), detail: detail ?? (pass ? 'ok' : 'failed') }; };
+  const saved = {
+    phase, battle, battleClock, battleCarry, elapsed, score, best, newBest, result, endAt,
+    army, incidents, incidentMax, battleStartArmy, gates: gates.map((g) => ({ ops: [...g.ops], y: g.y, done: g.done })),
+    particles, labels, runnerX, keyDir,
+  };
+  testing = true;
+  try {
+    restart(); start();
+    ok('startBegins', omState().phase === 'playing' && omState().running === true, 'phase=' + omState().phase);
+    setRunner(100); crossGate(gates[0]);
+    ok('leftGateApplies', army === 18 && gates[0].done === true && score === 18, 'army=' + army);
+    setRunner(260); crossGate(gates[1]);
+    ok('rightGateApplies', army === 9 && gates[1].done === true, 'army=' + army);
+    setRunner(999); const xMax = runnerX; setRunner(-50); const xMin = runnerX;
+    ok('steerClamp', xMax === 310 && xMin === 50, `x=${xMin}..${xMax}`);
+    setRunner(999); const s1 = omState();
+    ok('stateTracksRunner', s1.players['player-1'].x === 310 && s1.gatesPassed === 2 && s1.army === 9, JSON.stringify(s1.players['player-1']));
+    restart(); start(); best = 0; newBest = false; army = 300; incidents = 0;
+    finish(true);
+    ok('winScores', phase === 'win' && score === 300 && best === 300 && newBest === true, `score=${score} best=${best}`);
+    ok('stateWinPhase', omState().phase === 'win', 'phase=' + omState().phase);
+    restart(); start(); best = 300; army = 0; finish(false);
+    ok('lossScoresZero', phase === 'loss' && score === 0 && best === 300 && newBest === false, `score=${score} best=${best}`);
+    ok('stateLossPhase', omState().phase === 'loss', 'phase=' + omState().phase);
+    restart();
+    ok('restartResets', phase === 'ready' && army === START_ARMY && score === 0 && gates.every((g, i) => !g.done && g.y === START_Y - i * ROW_GAP), `army=${army} phase=${phase}`);
+    ok('hookShape', typeof window.__omGame.start === 'function' && typeof window.__omGame.getState === 'function' && omState().selfId === 'player-1' && omState().players['player-1'].connected === true, 'hook ok');
+  } catch (err) {
+    ok('selfTestException', false, String((err && err.message) || err));
+  } finally {
+    testing = false;
+    phase = saved.phase; battle = saved.battle; battleClock = saved.battleClock; battleCarry = saved.battleCarry;
+    elapsed = saved.elapsed; score = saved.score; best = saved.best; newBest = saved.newBest; result = saved.result; endAt = saved.endAt;
+    army = saved.army; incidents = saved.incidents; incidentMax = saved.incidentMax; battleStartArmy = saved.battleStartArmy;
+    gates = saved.gates.map((g) => ({ ops: [...g.ops], y: g.y, done: g.done }));
+    particles = saved.particles; labels = saved.labels; runnerX = saved.runnerX; keyDir = 0; activePointer = null;
+  }
+  return checks;
+}
+window.__omGame = {
+  getState: omState, state: omState,
+  getStats: () => ({ tick: Math.round(elapsed * 60), score, level: gatesPassed(), phase: omPhase() }),
+  start, restart, runSelfTests,
+};
+
+/* ---------- main loop ---------- */
+function frame(ms) {
+  const dt = document.hidden ? 0 : Math.min(0.033, Math.max(0, (ms - last) / 1000 || 0));
+  last = ms;
+  anim += dt;
+  if (shake > 0) shake = Math.max(0, shake - dt * 30);
+  if (flash > 0) flash = Math.max(0, flash - dt);
+  if (battleFlash > 0) battleFlash = Math.max(0, battleFlash - dt);
+  if (phase === 'playing') { elapsed += dt; update(dt); }
+  stepFx(dt);
+  render();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

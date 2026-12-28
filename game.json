@@ -1,0 +1,29 @@
+{
+  "id": "vibe-startup",
+  "title": "Vibe Startup: Survive Prod",
+  "description": "Steer a swarm of glowing robot vibe-coders through arithmetic gates, grow your crew, then clash with PROD. Outnumber the incidents to deploy. One thumb, ~15 second runs.",
+  "genre": "casual",
+  "style": "pixel",
+  "setting": "cyberpunk",
+  "orientation": "portrait",
+  "multiplayer": false,
+  "maxPlayers": 1,
+  "status": "published",
+  "entry": "index.html",
+  "controls": "Drag left/right (or Arrow keys / A-D) to steer, tap to deploy. M mutes sound.",
+  "plays": 0,
+  "likes": 0,
+  "dislikes": 0,
+  "createdAt": "2026-12-28T08:30:00.000Z",
+  "updatedAt": "2026-12-28T08:27:57.811Z",
+  "rawPrompt": "Steer a swarm of glowing robot vibe-coders through arithmetic gates, grow your crew, then clash with PROD. Outnumber the incidents to deploy. One thumb, ~15 second runs.",
+  "cover": "assets/cover.png",
+  "visualRevision": "08707079-dcbf-4ffb-b69f-3b66a4c7dfd3",
+  "metadataEdited": true,
+  "visualVerification": {
+    "status": "verified",
+    "revision": "08707079-dcbf-4ffb-b69f-3b66a4c7dfd3",
+    "checkedAt": "2026-12-28T08:27:36.583Z",
+    "contactSheetPath": "/Volumes/T7/z6_Coding Projects/opengame-workspace/.diagnostics/playtests/vibe-startup/test-ddb9b4df-d388-43a6-8d31-fd97a197786b-1-sheet-c90e5007.jpg"
+  }
+}
