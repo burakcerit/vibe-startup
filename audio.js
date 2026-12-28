@@ -87,6 +87,23 @@
     win(t) { const seq = [523, 659, 784, 1047, 1319]; seq.forEach((f, i) => { tone(t + i * 0.09, f, 0.26, { type: 'triangle', vol: 0.24 }); tone(t + i * 0.09, f / 2, 0.26, { type: 'sawtooth', vol: 0.08, filter: 'lowpass', f0: 1600 }); }); },
     lose(t) { [392, 330, 262, 196].forEach((f, i) => tone(t + i * 0.16, f, 0.3, { type: 'sawtooth', vol: 0.2, filter: 'lowpass', f0: 900 })); },
     shatter(t) { noise(t, 0.55, { f: 5200, f1: 700, vol: 0.3 }); tone(t, 1500, 0.2, { type: 'square', vol: 0.1, to: 300 }); },
+    shot(t) { tone(t, 620 + Math.random() * 160, 0.05, { type: 'triangle', vol: 0.09, to: 380 }); },
+    crit(t) { tone(t, 1180, 0.06, { type: 'square', vol: 0.1, to: 1760 }); noise(t, 0.05, { f: 3200, vol: 0.08 }); },
+    kill(t, arg) { const big = arg ? 1 : 0; noise(t, 0.1 + big * 0.08, { f: 900 - big * 300, f1: 260, vol: 0.14 + big * 0.06 }); tone(t, 240 + big * 60, 0.09, { type: 'square', vol: 0.1, to: 90 }); },
+    card(t) { [660, 880, 1100].forEach((f, i) => tone(t + i * 0.055, f, 0.16, { type: 'triangle', vol: 0.18 })); },
+    levelUp(t) { [523, 784, 1047, 1568].forEach((f, i) => tone(t + i * 0.06, f, 0.22, { type: 'triangle', vol: 0.2 })); },
+    reroll(t) { noise(t, 0.12, { f: 1800, f1: 3600, vol: 0.1 }); tone(t, 520, 0.1, { type: 'triangle', vol: 0.13, to: 760 }); },
+    heart(t) { tone(t, 330, 0.18, { type: 'sine', vol: 0.24, to: 110 }); noise(t, 0.16, { f: 420, vol: 0.16 }); },
+    heal(t) { tone(t, 660, 0.1, { type: 'sine', vol: 0.2, to: 990 }); tone(t + 0.08, 990, 0.16, { type: 'sine', vol: 0.16 }); },
+    coffee(t) { [520, 700, 940].forEach((f, i) => tone(t + i * 0.05, f, 0.14, { type: 'triangle', vol: 0.18 })); },
+    ready(t) { tone(t, 880, 0.1, { type: 'triangle', vol: 0.2 }); tone(t + 0.07, 1320, 0.16, { type: 'triangle', vol: 0.18 }); },
+    deny(t) { tone(t, 180, 0.12, { type: 'square', vol: 0.14, to: 120 }); },
+    wave(t) { noise(t, 0.5, { f: 300, f1: 2400, vol: 0.12 }); tone(t, 196, 0.4, { type: 'sawtooth', vol: 0.12, filter: 'lowpass', f0: 900 }); },
+    bossIntro(t) { tone(t, 98, 0.7, { type: 'sawtooth', vol: 0.24, filter: 'lowpass', f0: 520 }); tone(t + 0.25, 73, 0.8, { type: 'sawtooth', vol: 0.2, filter: 'lowpass', f0: 380 }); noise(t, 0.8, { f: 160, f1: 900, vol: 0.16 }); },
+    bossDie(t) { noise(t, 1.0, { f: 1400, f1: 120, vol: 0.3 }); [392, 330, 262, 196, 131].forEach((f, i) => tone(t + i * 0.1, f, 0.4, { type: 'sawtooth', vol: 0.16, filter: 'lowpass', f0: 700 })); },
+    dash(t) { noise(t, 0.16, { f: 700, f1: 3600, vol: 0.12 }); },
+    hazard(t) { tone(t, 140, 0.3, { type: 'sawtooth', vol: 0.12, to: 90, filter: 'lowpass', f0: 700 }); },
+    pickup(t) { tone(t, 740, 0.06, { type: 'triangle', vol: 0.12, to: 990 }); },
   };
 
   /* ---------- music sequencer ---------- */

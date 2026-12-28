@@ -2,19 +2,23 @@ sdk.js is the OpenDesignGameSDK baseline adapter from nexu-io/opengame
 (https://github.com/nexu-io/opengame), licensed under the Apache License 2.0.
 The full license text is in LICENSE.
 
-Everything else in this folder (index.html, game.js, logic.js, audio.js,
-assets/cover.png) is original work for Headcount.
+Everything else in this folder (index.html, game.js, content.js, logic.js,
+arena.js, audio.js, render/, assets/cover.png, and the UI icons in index.html)
+is original work for Headcount.
 
-3D models in assets/models/mini, tower, space and factory are by Kenney
-(https://kenney.nl) and released under CC0 1.0 Universal (public domain).
-See assets/models/CREDITS.md.
+Characters in assets/v7/cast/ come from the OpenGame Game Character Database
+(https://opengame.io/gcd) and are used inside this game under the OpenGame Game
+Character Database License: free to use in games (including browser games and
+games you sell), no credit required, no redistribution of the files as an
+asset pack or library. Per-file mapping and the license summary are in
+CREDITS.md. Do not reuse assets/v7/cast/ outside this game.
 
-3D props in assets/models/real/, the studio HDR in assets/env/ and the PBR floor
-textures in assets/textures/ are from Polyhaven (https://polyhaven.com),
-released under CC0 1.0 Universal. See assets/models/CREDITS.md.
-
-vendor/addons/loaders/HDRLoader.js is part of three.js r183 addons
-(https://threejs.org), MIT licensed, like the rest of vendor/.
+Environment art in assets/v7/env/ (props, PBR textures, HDRIs) is from
+Polyhaven (https://polyhaven.com), released under CC0 1.0 Universal.
+Author list in CREDITS.md.
 
 Fonts in assets/fonts/ (Bricolage Grotesque, Instrument Sans) are licensed under
 the SIL Open Font License 1.1.
+
+vendor/ contains three.js r183 and its addons (https://threejs.org), MIT licensed.
+vendor/addons/loaders/HDRLoader.js is part of three.js r183 addons, MIT licensed.

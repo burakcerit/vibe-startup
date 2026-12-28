@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0f0e0c">
-<meta name="description" content="Headcount — a one-thumb 3D office climb. Steer a robot founder, grow a team through math gates, outnumber Prod on every floor and climb from side project to IPO.">
-<meta property="og:title" content="Headcount">
-<meta property="og:description" content="Grow the team, pick the right gates, outnumber Prod. A one-thumb 3D arcade climb from side project to IPO.">
+<meta name="description" content="Headcount: Office Siege — a one-thumb 3D arena roguelite. Hold the night shift with a growing team, draft cards, trigger Momentum and take down the boss in six offices.">
+<meta property="og:title" content="Headcount: Office Siege">
+<meta property="og:description" content="Hold the night shift. Grow the team, draft cards, trigger Momentum and take down the boss.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="./assets/cover.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:,">
-<title>Headcount</title>
+<title>Headcount: Office Siege</title>
 <style>
   @font-face{font-family:'Bricolage Grotesque';src:url('./assets/fonts/BricolageGrotesque-var.woff2') format('woff2');font-weight:200 800;font-style:normal;font-display:swap}
   @font-face{font-family:'Instrument Sans';src:url('./assets/fonts/InstrumentSans-var.woff2') format('woff2');font-weight:400 700;font-style:normal;font-display:swap}
@@ -39,15 +39,14 @@
   .hidden{display:none !important}
   .num{font-variant-numeric:tabular-nums}
 
-  #app{position:relative;width:100vw;height:100vh;height:100dvh;overflow:hidden;background:var(--ink)}
-  /* On wide viewports (desktop, tablet, landscape) keep a portrait phone stage instead of stretching the 3D field. */
+  #app{position:relative;width:100vw;height:100vh;height:100dvh;overflow:hidden;background:#07080b}
   @media (min-aspect-ratio:4/7){#app{width:min(100vw,46.2vh);width:min(100vw,46.2dvh);height:min(100vh,216.5vw);height:min(100dvh,216.5vw);box-shadow:0 0 calc(var(--s)*14) rgba(0,0,0,.8)}}
   #stage{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
   #ui{position:absolute;inset:0;pointer-events:none;z-index:2}
   #hud{position:absolute;inset:0;pointer-events:none}
-  #flash{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0}
+  #flash{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;background:transparent}
   #pops{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}
-  #toasts{position:absolute;left:0;right:0;top:calc(var(--safe-t) + var(--s)*15);z-index:30;display:flex;flex-direction:column;align-items:center;gap:calc(var(--s)*1.4);pointer-events:none;padding:0 var(--pad)}
+  #toasts{position:absolute;left:0;right:0;top:calc(var(--safe-t) + var(--s)*40);z-index:30;display:flex;flex-direction:column;align-items:center;gap:calc(var(--s)*1.4);pointer-events:none;padding:0 var(--pad)}
 
   /* ---------- shared controls ---------- */
   .btn{pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:calc(var(--s)*1.6);width:100%;height:calc(var(--s)*12.6);border-radius:var(--r);font-family:var(--font-d);font-weight:700;font-size:calc(var(--s)*4.4);letter-spacing:-.01em;line-height:1;transition:transform .07s ease,box-shadow .07s ease,background-color .12s ease}
@@ -58,6 +57,7 @@
   .btn.ghost:active{background:rgba(23,20,15,.07)}
   .btn.small{height:calc(var(--s)*10.4);font-family:var(--font-b);font-weight:700;font-size:calc(var(--s)*3.5);border-radius:var(--r2);letter-spacing:0}
   .btn.danger{background:transparent;color:var(--bad-deep);border:calc(var(--s)*.3) solid rgba(182,58,47,.5);height:calc(var(--s)*11);font-family:var(--font-b);font-weight:700;font-size:calc(var(--s)*3.5);border-radius:var(--r2)}
+  .btn:disabled{opacity:.45;cursor:default}
   .icon-btn{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;width:calc(var(--s)*11.6);height:calc(var(--s)*11.6);min-width:44px;min-height:44px;flex:none;border-radius:var(--r3);background:rgba(15,14,12,.72);border:calc(var(--s)*.28) solid rgba(245,239,228,.18);color:var(--cream);transition:background-color .12s ease}
   .icon-btn:active{background:rgba(34,29,23,.9)}
   .icon-btn svg{width:calc(var(--s)*5.2);height:calc(var(--s)*5.2)}
@@ -69,7 +69,11 @@
   .wallet svg{width:calc(var(--s)*4.2);height:calc(var(--s)*4.2)}
   .bar{height:calc(var(--s)*1.9);border-radius:calc(var(--s)*1.2);background:var(--paper-track);overflow:hidden}
   .bar>span{display:block;height:100%;width:0%;background:var(--accent);border-radius:calc(var(--s)*1.2);transition:width .25s cubic-bezier(.2,.8,.2,1)}
-  .bar.amber>span{background:var(--accent)}
+  .chip{display:inline-flex;align-items:center;gap:calc(var(--s)*.8);padding:calc(var(--s)*.6) calc(var(--s)*1.6);border-radius:999px;font-size:calc(var(--s)*2.8);font-weight:700;background:#e7dfcf;color:var(--t-ink);white-space:nowrap}
+  .chip.rare{background:var(--ink2);color:var(--gold)}
+  .chip.good{background:#d6ebe2;color:var(--good-deep)}
+  .chip.lock{background:#e7dfcf;color:var(--t-mut)}
+  .chip.warn{background:#f6dad4;color:var(--bad-deep)}
 
   /* ---------- overlays ---------- */
   .overlay{position:absolute;inset:0;pointer-events:auto;display:flex;flex-direction:column;z-index:8}
@@ -80,14 +84,13 @@
   #scr-load{align-items:center;justify-content:center;background:var(--ink);z-index:40;padding:0 var(--pad)}
   .load-mark{display:flex;align-items:center;justify-content:center;width:calc(var(--s)*15);height:calc(var(--s)*15);border-radius:calc(var(--s)*3.2);background:var(--cream);color:var(--t-ink);font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*9);letter-spacing:-.04em;line-height:1}
   .load-title{font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*8.4);letter-spacing:-.035em;line-height:1;margin-top:calc(var(--s)*3.4);color:var(--cream)}
-  .load-sub{margin-top:calc(var(--s)*1.4);font-size:calc(var(--s)*3.4);color:var(--cream-mut)}
+  .load-sub{margin-top:calc(var(--s)*1.4);font-size:calc(var(--s)*3.4);color:var(--cream-mut);text-align:center}
   .load-bar{width:calc(var(--s)*64);max-width:100%;margin-top:calc(var(--s)*4.2);background:rgba(245,239,228,.14);height:calc(var(--s)*1.6)}
-  .load-bar>span{display:block;height:100%;width:0%;background:var(--accent);border-radius:calc(var(--s)*1.2)}
+  .load-bar>span{display:block;height:100%;width:0%;background:var(--accent);border-radius:calc(var(--s)*1.2);transition:width .2s ease}
   .load-meta{display:flex;justify-content:space-between;margin-top:calc(var(--s)*1.6);font-size:calc(var(--s)*2.9);color:var(--cream-dim);font-variant-numeric:tabular-nums}
   .load-error{margin-top:calc(var(--s)*3);font-size:calc(var(--s)*3.1);line-height:1.45;color:var(--bad);text-align:center;max-width:calc(var(--s)*72)}
-  .load-retry{margin-top:calc(var(--s)*3);min-height:44px;padding:0 calc(var(--s)*6)}
+  .load-retry{margin-top:calc(var(--s)*3);min-height:44px;padding:0 calc(var(--s)*6);width:auto;color:var(--cream);border-color:rgba(245,239,228,.3)}
 
-  /* landscape phone: portrait-only prompt (the stage would otherwise collapse to a 180 px sliver) */
   #rotate{display:none;position:fixed;inset:0;z-index:200;background:#0F0E0C;color:#F5EFE4;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px}
   #rotate svg{width:56px;height:56px;color:#FF6A3D}
   #rotate b{font-family:var(--font-d);font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
@@ -96,101 +99,108 @@
 
   /* ---------- home ---------- */
   #scr-home{z-index:9}
-  #scr-home::before{content:'';position:absolute;left:0;right:0;top:0;height:46%;background:linear-gradient(180deg,rgba(15,14,12,.94) 0%,rgba(15,14,12,.78) 46%,rgba(15,14,12,.34) 78%,rgba(15,14,12,0) 100%);pointer-events:none}
-  #scr-home::after{content:'';position:absolute;left:0;right:0;bottom:0;height:36%;background:linear-gradient(180deg,rgba(15,14,12,0) 0%,rgba(15,14,12,.55) 60%,rgba(15,14,12,.86) 100%);pointer-events:none}
+  #scr-home::before{content:'';position:absolute;left:0;right:0;top:0;height:44%;background:linear-gradient(180deg,rgba(15,14,12,.93) 0%,rgba(15,14,12,.74) 46%,rgba(15,14,12,.3) 80%,rgba(15,14,12,0) 100%);pointer-events:none}
+  #scr-home::after{content:'';position:absolute;left:0;right:0;bottom:0;height:58%;background:linear-gradient(180deg,rgba(15,14,12,0) 0%,rgba(15,14,12,.62) 46%,rgba(15,14,12,.9) 100%);pointer-events:none}
   #scr-home>*{position:relative;z-index:1}
   .topbar{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--s)*2);padding:calc(var(--safe-t) + var(--s)*3.4) var(--pad) 0}
   .brand{display:flex;align-items:center;gap:calc(var(--s)*2)}
   .brand-mark{display:inline-flex;align-items:center;justify-content:center;width:calc(var(--s)*8.6);height:calc(var(--s)*8.6);border-radius:calc(var(--s)*2);background:var(--cream);color:var(--t-ink);font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*5);letter-spacing:-.04em;line-height:1}
   .brand-name{font-family:var(--font-d);font-weight:700;font-size:calc(var(--s)*3.9);letter-spacing:-.02em;line-height:1}
   .topbtns{display:flex;gap:calc(var(--s)*2)}
-  .home-hero{padding:calc(var(--s)*4.4) var(--pad) 0}
+  .home-hero{padding:calc(var(--s)*3.2) var(--pad) 0}
   .eyebrow{font-size:calc(var(--s)*3.1);color:var(--accent);font-weight:700;letter-spacing:.01em}
-  .home-title{font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*18);line-height:.9;letter-spacing:-.045em;margin-top:calc(var(--s)*1.6);color:var(--cream)}
-  .home-sub{margin-top:calc(var(--s)*2.4);font-size:calc(var(--s)*3.6);line-height:1.38;color:var(--cream-mut);max-width:calc(var(--s)*72)}
-  .home-bottom{margin-top:auto;padding:0 var(--pad) calc(var(--safe-b) + var(--s)*3.2);display:flex;flex-direction:column;gap:calc(var(--s)*2.2)}
-  .card{background:var(--paper);color:var(--t-ink);border-radius:var(--r);padding:calc(var(--s)*3.4);box-shadow:0 calc(var(--s)*1) 0 rgba(0,0,0,.35)}
+  .home-title{font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*17);line-height:.9;letter-spacing:-.045em;margin-top:calc(var(--s)*1.2);color:var(--cream)}
+  .home-sub{margin-top:calc(var(--s)*1.8);font-size:calc(var(--s)*3.5);line-height:1.38;color:var(--cream-mut);max-width:calc(var(--s)*74)}
+  .home-bottom{margin-top:auto;padding:0 var(--pad) calc(var(--safe-b) + var(--s)*3);display:flex;flex-direction:column;gap:calc(var(--s)*2)}
+  .card{background:var(--paper);color:var(--t-ink);border-radius:var(--r);padding:calc(var(--s)*3.2);box-shadow:0 calc(var(--s)*1) 0 rgba(0,0,0,.35)}
   .mc-top{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--s)*2)}
   .mc-label{font-size:calc(var(--s)*3);color:var(--t-mut);font-weight:600}
-  .mc-rank{display:flex;align-items:baseline;justify-content:space-between;gap:calc(var(--s)*2);margin-top:calc(var(--s)*.8)}
-  .mc-rank b{font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*6.6);letter-spacing:-.03em;line-height:1.05}
+  .mc-rank{display:flex;align-items:baseline;justify-content:space-between;gap:calc(var(--s)*2);margin-top:calc(var(--s)*.6)}
+  .mc-rank b{font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*6.2);letter-spacing:-.03em;line-height:1.05}
   .mc-rank span{font-size:calc(var(--s)*3);color:var(--t-mut);text-align:right}
-  .mission-card .bar{margin-top:calc(var(--s)*2)}
-  .mc-goal{margin-top:calc(var(--s)*2);font-size:calc(var(--s)*3.15);color:#4a4439;line-height:1.4}
-  .stat-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--s)*2);margin-top:calc(var(--s)*2.8);padding-top:calc(var(--s)*2.4);border-top:calc(var(--s)*.22) solid var(--paper-line)}
+  .mission-card .bar{margin-top:calc(var(--s)*1.8)}
+  .stat-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--s)*2);margin-top:calc(var(--s)*2.4);padding-top:calc(var(--s)*2.2);border-top:calc(var(--s)*.22) solid var(--paper-line)}
   .stat-strip div{display:flex;flex-direction:column;gap:calc(var(--s)*.2)}
   .stat-strip span{font-size:calc(var(--s)*2.9);color:var(--t-mut)}
   .stat-strip b{font-family:var(--font-d);font-size:calc(var(--s)*4.8);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.15}
-  #btn-play{height:calc(var(--s)*13.4);font-size:calc(var(--s)*4.8)}
-  .home-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(var(--s)*2)}
-  .nav-btn{pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--s)*1);height:calc(var(--s)*13.4);min-height:44px;border-radius:var(--r2);background:rgba(15,14,12,.78);border:calc(var(--s)*.28) solid rgba(245,239,228,.18);color:var(--cream);font-size:calc(var(--s)*2.9);font-weight:600;transition:background-color .12s ease}
-  .nav-btn svg{width:calc(var(--s)*5);height:calc(var(--s)*5);color:var(--cream-mut)}
+  #btn-play{height:calc(var(--s)*13);font-size:calc(var(--s)*4.7)}
+  .home-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(var(--s)*1.8)}
+  .nav-btn{pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--s)*.8);height:calc(var(--s)*12.6);min-height:44px;border-radius:var(--r2);background:rgba(15,14,12,.8);border:calc(var(--s)*.28) solid rgba(245,239,228,.18);color:var(--cream);font-size:calc(var(--s)*2.8);font-weight:600;transition:background-color .12s ease}
+  .nav-btn svg{width:calc(var(--s)*4.8);height:calc(var(--s)*4.8);color:var(--cream-mut)}
   .nav-btn:active{background:rgba(34,29,23,.92)}
+  .nav-btn .dot{position:absolute}
   .home-log{font-size:calc(var(--s)*2.8);color:var(--cream-dim);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
   /* ---------- HUD ---------- */
-  .hud-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:flex-start;justify-content:space-between;gap:calc(var(--s)*2);padding:calc(var(--safe-t) + var(--s)*3.2) var(--pad) 0}
-  .hud-left{display:flex;align-items:center;gap:calc(var(--s)*2.2);min-width:0}
+  .hud-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:flex-start;justify-content:space-between;gap:calc(var(--s)*2);padding:calc(var(--safe-t) + var(--s)*3) var(--pad) 0}
+  .hud-left{display:flex;align-items:center;gap:calc(var(--s)*2);min-width:0}
   .hud-floor{display:flex;flex-direction:column;gap:calc(var(--s)*.2);min-width:0}
-  .f-num{font-family:var(--font-d);font-weight:700;font-size:calc(var(--s)*4.5);letter-spacing:-.02em;line-height:1.05;color:var(--cream);text-shadow:0 calc(var(--s)*.2) calc(var(--s)*1.4) rgba(15,14,12,.7)}
-  .f-sub{font-size:calc(var(--s)*2.9);color:var(--cream-mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 calc(var(--s)*.2) calc(var(--s)*1.2) rgba(15,14,12,.8)}
-  .f-sub em{font-style:normal;color:var(--cream);font-weight:600}
-  .boss-chip{display:flex;align-items:center;gap:calc(var(--s)*1.8);background:rgba(15,14,12,.8);border:calc(var(--s)*.28) solid rgba(245,239,228,.18);border-radius:var(--r3);padding:calc(var(--s)*1.6) calc(var(--s)*2.6) calc(var(--s)*1.6) calc(var(--s)*2.2);flex:none;transition:border-color .15s ease,background-color .15s ease}
-  .boss-chip.danger{border-color:var(--bad);background:rgba(60,16,12,.86)}
-  .b-lbl{display:inline-flex;align-items:center;gap:calc(var(--s)*.8);font-size:calc(var(--s)*3);font-weight:600;color:var(--cream-mut)}
-  .b-lbl svg{width:calc(var(--s)*3.8);height:calc(var(--s)*3.8);color:var(--bad)}
-  .boss-chip b{font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*5.4);letter-spacing:-.02em;line-height:1;color:var(--gold);font-variant-numeric:tabular-nums}
-  .boss-chip.danger b{color:var(--bad)}
-  .crew-box{position:absolute;left:var(--pad);top:calc(var(--safe-t) + var(--s)*17);display:flex;flex-direction:column;gap:calc(var(--s)*.4);transition:opacity .15s ease}
-  #hud.battle .crew-box{opacity:0}
-  .crew-label{font-size:calc(var(--s)*2.9);font-weight:600;color:var(--cream-mut);text-shadow:0 calc(var(--s)*.2) calc(var(--s)*1.2) rgba(15,14,12,.85)}
-  .crew-row{display:flex;align-items:center;gap:calc(var(--s)*1.8)}
-  #hud-army{font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*13.5);line-height:.9;letter-spacing:-.04em;color:var(--cream);font-variant-numeric:tabular-nums;text-shadow:0 calc(var(--s)*.4) 0 rgba(15,14,12,.55),0 0 calc(var(--s)*2) rgba(15,14,12,.55);display:inline-block}
-  #hud-army.big{font-size:calc(var(--s)*11)}
-  #hud-army.bump{animation:armyBump .22s ease-out}
-  @keyframes armyBump{0%{transform:scale(1)}35%{transform:scale(1.16)}100%{transform:scale(1)}}
-  #streak-chip{display:none;align-items:center;gap:calc(var(--s)*.7);padding:calc(var(--s)*.7) calc(var(--s)*1.5);border-radius:999px;background:rgba(15,14,12,.8);border:calc(var(--s)*.24) solid rgba(240,185,90,.5);color:var(--gold);font-size:calc(var(--s)*2.9);font-weight:700;font-variant-numeric:tabular-nums}
-  #streak-chip.on{display:inline-flex}
-  #streak-chip svg{width:calc(var(--s)*3.4);height:calc(var(--s)*3.4)}
-  #hud-next{align-self:flex-start;margin-top:calc(var(--s)*.8);padding:calc(var(--s)*.7) calc(var(--s)*1.8);border-radius:999px;background:rgba(15,14,12,.82);border:calc(var(--s)*.24) solid rgba(245,239,228,.16);font-size:calc(var(--s)*3.2);font-weight:700;color:var(--cream);font-variant-numeric:tabular-nums;white-space:nowrap}
-  #hud-next:empty{display:none}
-  #hud-next.good{color:var(--good);border-color:rgba(127,209,180,.45)}
-  #hud-next.bad{color:var(--bad);border-color:rgba(255,107,97,.45)}
-  .hud-right{position:absolute;right:var(--pad);top:calc(var(--safe-t) + var(--s)*17.4);display:flex;flex-direction:column;gap:calc(var(--s)*1.6);align-items:flex-end}
-  #btn-undo{position:relative;width:calc(var(--s)*12.2);height:calc(var(--s)*12.2)}
-  #btn-undo span{position:absolute;right:calc(var(--s)*-1);top:calc(var(--s)*-1);min-width:calc(var(--s)*4.8);height:calc(var(--s)*4.8);padding:0 calc(var(--s)*.9);border-radius:999px;background:var(--cream);color:var(--t-ink);font-family:var(--font-b);font-weight:700;font-size:calc(var(--s)*2.9);display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
-  #btn-undo:disabled{opacity:.42}
+  .f-num{font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*4.8);letter-spacing:-.02em;line-height:1.05;color:var(--cream);text-shadow:0 calc(var(--s)*.2) calc(var(--s)*1.4) rgba(15,14,12,.8)}
+  .f-sub{font-size:calc(var(--s)*2.9);color:var(--cream-mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 calc(var(--s)*.2) calc(var(--s)*1.2) rgba(15,14,12,.85)}
+  .hud-tr{display:flex;flex-direction:column;align-items:flex-end;gap:calc(var(--s)*1.2)}
+  .hearts{display:flex;gap:calc(var(--s)*.7);padding:calc(var(--s)*1.1) calc(var(--s)*1.6);border-radius:999px;background:rgba(15,14,12,.78);border:calc(var(--s)*.26) solid rgba(245,239,228,.16)}
+  .hearts svg{width:calc(var(--s)*4.4);height:calc(var(--s)*4.4);display:block}
+  .hearts .h-on{color:var(--accent)}
+  .hearts .h-off{color:rgba(245,239,228,.24)}
+  .team-chip{display:inline-flex;align-items:baseline;gap:calc(var(--s)*.7);padding:calc(var(--s)*.5) calc(var(--s)*1.8) calc(var(--s)*.5) calc(var(--s)*1.6);border-radius:999px;background:rgba(15,14,12,.8);border:calc(var(--s)*.26) solid rgba(245,239,228,.16);font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*4.6);color:var(--cream);line-height:1.1;font-variant-numeric:tabular-nums}
+  .team-chip small{font-family:var(--font-b);font-weight:600;font-size:calc(var(--s)*2.7);color:var(--cream-mut)}
+  .team-chip.bump{animation:armyBump .22s ease-out}
+  @keyframes armyBump{0%{transform:scale(1)}35%{transform:scale(1.18)}100%{transform:scale(1)}}
+  .boss-bar{position:absolute;left:var(--pad);right:var(--pad);top:calc(var(--safe-t) + var(--s)*31.5);pointer-events:none}
+  .boss-name{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:calc(var(--s)*.8);font-size:calc(var(--s)*3);font-weight:700;color:var(--cream);text-shadow:0 calc(var(--s)*.2) calc(var(--s)*1.2) rgba(15,14,12,.9)}
+  .boss-name span:first-child{font-family:var(--font-d);font-size:calc(var(--s)*3.9);letter-spacing:-.01em}
+  .boss-name span:last-child{color:var(--bad);font-variant-numeric:tabular-nums}
+  .boss-track{height:calc(var(--s)*2.6);background:rgba(15,14,12,.78);border:calc(var(--s)*.26) solid rgba(255,107,97,.45)}
+  .boss-track>span{background:var(--bad);border-radius:calc(var(--s)*1.2)}
+  .boss-bar.p2 .boss-track>span{background:var(--gold)}
+  .boss-cry{position:absolute;left:var(--pad);right:var(--pad);top:calc(var(--safe-t) + var(--s)*46);text-align:center;pointer-events:none;padding:calc(var(--s)*2.4) calc(var(--s)*3);border-radius:var(--r);background:rgba(15,14,12,.86);border:calc(var(--s)*.28) solid rgba(255,107,97,.5)}
+  .boss-cry b{display:block;font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*6.2);letter-spacing:-.03em;line-height:1.05;color:var(--cream)}
+  .boss-cry span{display:block;margin-top:calc(var(--s)*.8);font-size:calc(var(--s)*3.4);color:var(--cream-mut)}
+  .boss-cry:not(.hidden){animation:bannerIn .24s cubic-bezier(.2,.8,.2,1) both}
+  .xp-wrap{position:absolute;left:var(--pad);right:var(--pad);top:calc(var(--safe-t) + var(--s)*24.4);display:flex;align-items:center;gap:calc(var(--s)*1.8)}
+  .xp-track{flex:1;height:calc(var(--s)*1.3);border-radius:999px;background:rgba(15,14,12,.72);overflow:hidden}
+  .xp-track>span{display:block;height:100%;width:0%;background:var(--gold);border-radius:999px;transition:width .18s linear}
+  .xp-label{font-size:calc(var(--s)*2.8);font-weight:700;color:var(--cream);text-shadow:0 calc(var(--s)*.2) calc(var(--s)*1.2) rgba(15,14,12,.9);font-variant-numeric:tabular-nums;white-space:nowrap}
   .od-wrap{position:absolute;left:var(--pad);right:var(--pad);bottom:calc(var(--safe-b) + var(--s)*3.4)}
-  #btn-overdrive{position:relative;pointer-events:auto;display:block;width:100%;height:calc(var(--s)*10.6);border-radius:999px;background:rgba(15,14,12,.85);border:calc(var(--s)*.28) solid rgba(245,239,228,.2);overflow:hidden;transition:border-color .15s ease}
+  #btn-overdrive{position:relative;pointer-events:auto;display:block;width:100%;height:calc(var(--s)*11);border-radius:999px;background:rgba(15,14,12,.85);border:calc(var(--s)*.28) solid rgba(245,239,228,.2);overflow:hidden;transition:border-color .15s ease}
   #btn-overdrive:disabled{cursor:default}
   .od-fill{position:absolute;left:0;top:0;bottom:0;width:0%;background:#3b332a;border-radius:999px;transition:width .18s linear}
   #btn-overdrive.ready{border-color:var(--accent)}
   #btn-overdrive.ready .od-fill{background:var(--accent)}
+  #btn-overdrive.ready .od-label{color:var(--accent-ink)}
   #btn-overdrive.active{border-color:var(--gold);background:rgba(245,239,228,.94)}
   #btn-overdrive.active .od-fill{background:var(--gold);transition:none}
-  .od-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--font-d);font-weight:700;font-size:calc(var(--s)*3.7);letter-spacing:-.01em;color:var(--cream);font-variant-numeric:tabular-nums}
-  #btn-overdrive.ready .od-label{color:var(--accent-ink)}
+  .od-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--font-d);font-weight:700;font-size:calc(var(--s)*3.8);letter-spacing:-.01em;color:var(--cream);font-variant-numeric:tabular-nums}
   #btn-overdrive.active .od-label{color:var(--t-ink)}
-  #battle-banner{position:absolute;left:50%;top:calc(var(--safe-t) + var(--s)*34);transform:translateX(-50%);width:calc(100% - var(--s)*14);background:var(--paper);color:var(--t-ink);border-radius:var(--r);padding:calc(var(--s)*2.8) calc(var(--s)*3.2) calc(var(--s)*3);box-shadow:0 calc(var(--s)*1.2) 0 rgba(0,0,0,.32);pointer-events:none}
-  #battle-banner:not(.hidden){animation:bannerIn .22s cubic-bezier(.2,.8,.2,1) both}
-  @keyframes bannerIn{from{opacity:0;transform:translate(-50%,calc(var(--s)*-2))}to{opacity:1;transform:translate(-50%,0)}}
-  .bb-title{font-family:var(--font-d);font-weight:700;font-size:calc(var(--s)*4);letter-spacing:-.015em;text-align:center;line-height:1.1}
-  .bb-row{display:flex;align-items:baseline;justify-content:center;gap:calc(var(--s)*2.6);margin-top:calc(var(--s)*1.2);font-family:var(--font-d);font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
-  .bb-row b:first-child{font-size:calc(var(--s)*9.4);color:var(--good-deep)}
-  .bb-row b:last-child{font-size:calc(var(--s)*9.4);color:var(--bad-deep)}
-  .bb-vs{font-family:var(--font-b);font-weight:600;font-size:calc(var(--s)*3.4);letter-spacing:0;color:var(--t-mut)}
-  .bb-sub{margin-top:calc(var(--s)*1);text-align:center;font-size:calc(var(--s)*3.1);color:var(--t-mut);font-weight:600;font-variant-numeric:tabular-nums}
-  .bb-sub span{color:var(--accent-deep);font-weight:700}
-  .bb-meter{margin-top:calc(var(--s)*2);height:calc(var(--s)*1.8);border-radius:999px;background:var(--paper-track);overflow:hidden}
-  .bb-meter span{display:block;height:100%;width:0%;background:var(--bad-deep);border-radius:999px;transition:width .08s linear}
-  .bb-meter span.ahead{background:var(--good-deep)}
+  .wave-banner{position:absolute;left:0;right:0;top:calc(var(--safe-t) + var(--s)*36);text-align:center;pointer-events:none}
+  .wave-banner b{display:inline-block;padding:calc(var(--s)*1.4) calc(var(--s)*3.4);border-radius:999px;background:rgba(15,14,12,.84);border:calc(var(--s)*.26) solid rgba(245,239,228,.2);font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*4.6);letter-spacing:-.02em;color:var(--cream)}
+  .wave-banner:not(.hidden){animation:waveIn 1.6s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes waveIn{0%{opacity:0;transform:translateY(calc(var(--s)*2))}12%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0}}
+  @keyframes bannerIn{from{opacity:0;transform:translateY(calc(var(--s)*-2))}to{opacity:1;transform:none}}
+
+  /* ---------- card draft ---------- */
+  #scr-cards{z-index:16;background:rgba(8,7,6,.72);justify-content:center;padding:calc(var(--safe-t) + var(--s)*4) var(--pad) calc(var(--safe-b) + var(--s)*4);gap:calc(var(--s)*2.6)}
+  .cd-head{text-align:center}
+  .cd-kicker{font-size:calc(var(--s)*3.2);font-weight:700;color:var(--accent);letter-spacing:.02em}
+  .cd-title{font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*8);letter-spacing:-.035em;line-height:1;margin-top:calc(var(--s)*.8);color:var(--cream)}
+  .cd-list{display:flex;flex-direction:column;gap:calc(var(--s)*2.2);width:100%}
+  .draft-card{pointer-events:auto;display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--s)*1.2);width:100%;min-height:44px;padding:calc(var(--s)*2.8) calc(var(--s)*3);border-radius:var(--r);background:var(--paper);color:var(--t-ink);text-align:left;box-shadow:0 calc(var(--s)*1.1) 0 rgba(0,0,0,.4);transition:transform .08s ease}
+  .draft-card:active{transform:scale(.985)}
+  .draft-card .dc-top{display:flex;align-items:center;justify-content:space-between;width:100%;gap:calc(var(--s)*2)}
+  .draft-card .dc-name{font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*5.2);letter-spacing:-.025em;line-height:1.05}
+  .draft-card .dc-desc{font-size:calc(var(--s)*3.35);line-height:1.4;color:#3a352c}
+  .draft-card.rare{background:var(--ink2);color:var(--cream);border:calc(var(--s)*.3) solid rgba(240,185,90,.55)}
+  .draft-card.rare .dc-desc{color:var(--cream-mut)}
+  .cd-foot{display:flex;justify-content:center;width:100%}
+  #btn-reroll{pointer-events:auto;width:auto;padding:0 calc(var(--s)*4);background:rgba(15,14,12,.7);color:var(--cream);border-color:rgba(245,239,228,.24)}
+  .cd-hint{font-size:calc(var(--s)*3);color:var(--cream-mut);text-align:center}
 
   /* ---------- pops + toasts ---------- */
-  .pop{position:absolute;left:0;right:0;text-align:center;font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*6.4);letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums;color:var(--cream);text-shadow:0 calc(var(--s)*.3) 0 rgba(15,14,12,.8),0 0 calc(var(--s)*1.8) rgba(15,14,12,.75);animation:popUp 1.05s cubic-bezier(.2,.8,.2,1) both}
-  .pop.small{font-size:calc(var(--s)*4.4)}
-  .pop.cyan{color:var(--cream)}
+  .pop{position:absolute;left:0;right:0;text-align:center;font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*6.2);letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums;color:var(--cream);text-shadow:0 calc(var(--s)*.3) 0 rgba(15,14,12,.8),0 0 calc(var(--s)*1.8) rgba(15,14,12,.75);animation:popUp 1.05s cubic-bezier(.2,.8,.2,1) both}
+  .pop.small{font-size:calc(var(--s)*4.2)}
   .pop.gold{color:var(--gold)}
   .pop.red{color:var(--bad)}
+  .pop.orange{color:var(--accent)}
   @keyframes popUp{0%{opacity:0;transform:translateY(calc(var(--s)*2.4)) scale(.9)}16%{opacity:1;transform:translateY(0) scale(1.04)}28%{transform:scale(1)}100%{opacity:0;transform:translateY(calc(var(--s)*-3.4)) scale(1)}}
   .toast{display:inline-flex;align-items:center;gap:calc(var(--s)*1.4);max-width:100%;padding:calc(var(--s)*1.8) calc(var(--s)*2.8);border-radius:999px;background:var(--ink2);border:calc(var(--s)*.26) solid rgba(245,239,228,.2);color:var(--cream);font-size:calc(var(--s)*3.2);font-weight:600;box-shadow:0 calc(var(--s)*.8) 0 rgba(0,0,0,.35);animation:toastIn .24s cubic-bezier(.2,.8,.2,1) both;transition:opacity .24s ease,transform .24s ease}
   .toast svg{width:calc(var(--s)*4.2);height:calc(var(--s)*4.2);flex:none;color:var(--accent)}
@@ -198,63 +208,79 @@
   .toast.out{opacity:0;transform:translateY(calc(var(--s)*-1.6))}
   @keyframes toastIn{from{opacity:0;transform:translateY(calc(var(--s)*-1.6))}to{opacity:1;transform:translateY(0)}}
 
-  /* ---------- paper pages (lab, how to play, records, settings, daily) ---------- */
+  /* ---------- paper pages ---------- */
   .page{background:var(--paper);color:var(--t-ink);z-index:12}
   .page-head{display:flex;align-items:center;gap:calc(var(--s)*2.4);padding:calc(var(--safe-t) + var(--s)*3.2) var(--pad) calc(var(--s)*2.4);border-bottom:calc(var(--s)*.22) solid var(--paper-line);flex:none}
-  .page-head h2{font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*6.6);letter-spacing:-.03em;line-height:1;flex:1}
-  .page-body{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:calc(var(--s)*3.8) var(--pad) calc(var(--s)*6 + var(--safe-b))}
+  .page-head h2{font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*6.4);letter-spacing:-.03em;line-height:1;flex:1}
+  .page-body{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:calc(var(--s)*3.6) var(--pad) calc(var(--s)*6 + var(--safe-b))}
   .section-title{font-size:calc(var(--s)*3.1);color:var(--t-mut);font-weight:700;margin:calc(var(--s)*4) 0 calc(var(--s)*1.8)}
   .section-title:first-child{margin-top:0}
+  .lead{font-size:calc(var(--s)*3.4);line-height:1.5;color:#3a352c;margin-bottom:calc(var(--s)*3)}
 
-  /* lab */
-  #lab-grid{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--s)*2.4)}
-  .up{display:flex;flex-direction:column;gap:calc(var(--s)*1.1);background:var(--paper2);border:calc(var(--s)*.26) solid var(--paper-line);border-radius:var(--r2);padding:calc(var(--s)*3);text-align:left}
+  /* roadmap */
+  .off-row{display:flex;flex-direction:column;gap:calc(var(--s)*1.6);background:var(--paper2);border:calc(var(--s)*.26) solid var(--paper-line);border-radius:var(--r2);padding:calc(var(--s)*2.8);margin-bottom:calc(var(--s)*2.2)}
+  .off-row.locked{opacity:.62}
+  .off-top{display:flex;align-items:flex-start;justify-content:space-between;gap:calc(var(--s)*2)}
+  .off-name{font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*5);letter-spacing:-.025em;line-height:1.05}
+  .off-tag{font-size:calc(var(--s)*3.05);color:var(--t-mut);line-height:1.35;margin-top:calc(var(--s)*.4)}
+  .off-meta{display:flex;align-items:center;gap:calc(var(--s)*1.6);flex-wrap:wrap}
+  .stars{display:inline-flex;gap:calc(var(--s)*.6)}
+  .stars svg{width:calc(var(--s)*4.4);height:calc(var(--s)*4.4);color:#d6ccba}
+  .stars svg.on{color:var(--gold-deep)}
+  .off-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(var(--s)*1.4)}
+  .off-btn{pointer-events:auto;min-height:44px;padding:calc(var(--s)*1.2) calc(var(--s)*.8);border-radius:calc(var(--s)*2.2);background:#e7dfcf;border:calc(var(--s)*.24) solid var(--paper-line);font-size:calc(var(--s)*3);font-weight:700;color:var(--t-ink);line-height:1.2}
+  .off-btn.main{background:var(--ink2);color:var(--paper);border-color:var(--ink2)}
+  .off-btn.locked{background:transparent;color:var(--t-mut);border-style:dashed}
+  .off-btn small{display:block;font-weight:600;font-size:calc(var(--s)*2.5);color:inherit;opacity:.75}
+  .off-btn:disabled{opacity:.5;cursor:default}
+
+  /* company */
+  .up-grid{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--s)*2.2)}
+  .up{display:flex;flex-direction:column;gap:calc(var(--s)*1.1);background:var(--paper2);border:calc(var(--s)*.26) solid var(--paper-line);border-radius:var(--r2);padding:calc(var(--s)*2.8);text-align:left}
   .up-top{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--s)*1.4)}
-  .up-ic{display:inline-flex;align-items:center;justify-content:center;width:calc(var(--s)*8.6);height:calc(var(--s)*8.6);border-radius:calc(var(--s)*2.2);background:#eae2d3;color:var(--accent-deep);flex:none}
-  .up-ic svg{width:calc(var(--s)*4.8);height:calc(var(--s)*4.8)}
+  .up-lv{font-size:calc(var(--s)*2.9);font-weight:700;color:var(--t-mut);font-variant-numeric:tabular-nums}
   .pips{display:flex;gap:calc(var(--s)*.8)}
   .pips i{width:calc(var(--s)*2.2);height:calc(var(--s)*2.2);border-radius:50%;background:var(--paper-track)}
   .pips i.on{background:var(--good-deep)}
   .up-name{font-family:var(--font-d);font-size:calc(var(--s)*4);font-weight:700;letter-spacing:-.02em;line-height:1.1}
-  .up-eff{font-size:calc(var(--s)*3.05);color:var(--t-mut);line-height:1.4;min-height:calc(var(--s)*12.4)}
-  .up-eff b{color:var(--t-ink);font-weight:700}
-  .up-buy{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:calc(var(--s)*1);width:100%;min-height:max(calc(var(--s)*9),44px);padding:calc(var(--s)*1.2) calc(var(--s)*2.2);border-radius:calc(var(--s)*2.2);background:#e7dfcf;border:calc(var(--s)*.24) solid var(--paper-line);font-family:var(--font-b);font-size:calc(var(--s)*3.3);font-weight:700;color:var(--t-ink);font-variant-numeric:tabular-nums}
+  .up-eff{font-size:calc(var(--s)*3.05);color:var(--t-mut);line-height:1.4;min-height:calc(var(--s)*12)}
+  .up-buy{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:calc(var(--s)*1);width:100%;min-height:max(calc(var(--s)*9),44px);padding:calc(var(--s)*1.2) calc(var(--s)*2);border-radius:calc(var(--s)*2.2);background:#e7dfcf;border:calc(var(--s)*.24) solid var(--paper-line);font-family:var(--font-b);font-size:calc(var(--s)*3.2);font-weight:700;color:var(--t-ink);font-variant-numeric:tabular-nums}
   .up-buy svg{width:calc(var(--s)*3.8);height:calc(var(--s)*3.8);color:var(--accent-deep);flex:none}
   .up-buy .cost{display:inline-flex;align-items:center;gap:calc(var(--s)*.7)}
   .up-buy.can{background:var(--ink2);color:var(--paper);border-color:var(--ink2)}
   .up-buy.can svg{color:var(--gold)}
-  .up-buy:disabled{opacity:.5;cursor:default}
-  .up.owned-all .up-eff{color:var(--good-deep)}
-  .lab-foot{margin-top:calc(var(--s)*3.4);font-size:calc(var(--s)*3.1);line-height:1.5;color:var(--t-mut)}
+  .up-buy:disabled{opacity:.55;cursor:default}
+  .up.maxed .up-eff{color:var(--good-deep)}
+  .foot-note{margin-top:calc(var(--s)*3.2);font-size:calc(var(--s)*3.05);line-height:1.5;color:var(--t-mut)}
 
-  /* how to play */
-  .book-sec{margin-bottom:calc(var(--s)*4.6)}
-  .book-sec h3{font-family:var(--font-d);font-weight:700;font-size:calc(var(--s)*5);letter-spacing:-.02em;line-height:1.1;margin-bottom:calc(var(--s)*1.4)}
-  .book-sec p{font-size:calc(var(--s)*3.5);line-height:1.5;color:#3a352c;margin-bottom:calc(var(--s)*1.6)}
-  .book-sec p b{color:var(--t-ink);font-weight:700}
-  .book-row{display:flex;align-items:flex-start;gap:calc(var(--s)*2.4);padding:calc(var(--s)*2.1) 0;border-top:calc(var(--s)*.22) solid var(--paper-line);font-size:calc(var(--s)*3.4);line-height:1.45;color:#3a352c}
-  .book-row:first-of-type{border-top:0}
-  .book-row .tag{flex:none;min-width:calc(var(--s)*12);text-align:center;padding:calc(var(--s)*.7) calc(var(--s)*1.4);border-radius:calc(var(--s)*2);font-family:var(--font-b);font-weight:700;font-size:calc(var(--s)*3.1);background:#e7dfcf;color:var(--t-ink)}
-  .book-row .tag.good{background:#d6ebe2;color:var(--good-deep)}
-  .book-row .tag.bad{background:#f6dad4;color:var(--bad-deep)}
-  .book-row .tag.gold{background:#f8e7c8;color:var(--gold-deep)}
-  .book-row b{color:var(--t-ink);font-weight:700}
-  .book-keys{display:flex;flex-wrap:wrap;gap:calc(var(--s)*1.8) calc(var(--s)*2.6);font-size:calc(var(--s)*3.2);color:var(--t-mut)}
-  .book-keys>span{display:inline-flex;align-items:center;gap:calc(var(--s)*.8)}
-  .ladder{display:flex;flex-direction:column}
-  .ladder-row{display:flex;align-items:baseline;justify-content:space-between;gap:calc(var(--s)*2);padding:calc(var(--s)*1.8) 0;border-top:calc(var(--s)*.22) solid var(--paper-line);font-size:calc(var(--s)*3.1);color:var(--t-mut)}
-  .ladder-row:first-child{border-top:0}
-  .ladder-row b{font-family:var(--font-d);font-weight:700;font-size:calc(var(--s)*3.9);letter-spacing:-.015em;color:var(--t-ink)}
-  .ladder-row.done b{color:var(--good-deep)}
-  .ladder-row.now b{color:var(--accent-deep)}
-  .ladder-row.locked{opacity:.55}
+  /* founders */
+  .founder-row{display:flex;align-items:center;gap:calc(var(--s)*2.6);background:var(--paper2);border:calc(var(--s)*.26) solid var(--paper-line);border-radius:var(--r2);padding:calc(var(--s)*2.6);margin-bottom:calc(var(--s)*2);text-align:left;width:100%;pointer-events:auto}
+  .founder-row.sel{border-color:var(--accent);box-shadow:0 0 0 calc(var(--s)*.4) rgba(255,106,61,.22)}
+  .founder-row.locked{opacity:.6}
+  .f-av{display:inline-flex;align-items:center;justify-content:center;width:calc(var(--s)*12);height:calc(var(--s)*12);flex:none;border-radius:calc(var(--s)*2.6);background:var(--ink2);color:var(--cream);font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*5.4)}
+  .f-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:calc(var(--s)*.3)}
+  .f-txt b{font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*4.4);letter-spacing:-.02em;line-height:1.1}
+  .f-txt em{font-style:normal;font-size:calc(var(--s)*2.9);color:var(--accent-deep);font-weight:700}
+  .f-txt span{font-size:calc(var(--s)*3.05);color:var(--t-mut);line-height:1.35}
+
+  /* contracts */
+  .con-row{display:flex;flex-direction:column;gap:calc(var(--s)*1.4);background:var(--paper2);border:calc(var(--s)*.26) solid var(--paper-line);border-radius:var(--r2);padding:calc(var(--s)*2.6);margin-bottom:calc(var(--s)*2)}
+  .con-row.done{border-color:rgba(30,107,86,.45)}
+  .con-top{display:flex;align-items:baseline;justify-content:space-between;gap:calc(var(--s)*2)}
+  .con-top b{font-family:var(--font-d);font-weight:700;font-size:calc(var(--s)*3.9);letter-spacing:-.015em;line-height:1.2}
+  .con-top span{font-size:calc(var(--s)*3);font-weight:700;color:var(--t-mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .con-foot{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--s)*2)}
+  .con-reward{display:inline-flex;align-items:center;gap:calc(var(--s)*1);font-size:calc(var(--s)*3.05);color:var(--accent-deep);font-weight:700}
+  .con-reward svg{width:calc(var(--s)*4.2);height:calc(var(--s)*4.2);flex:none}
+  .con-claim{min-height:44px;padding:0 calc(var(--s)*3.6);border-radius:calc(var(--s)*2.2);background:var(--ink2);color:var(--paper);font-size:calc(var(--s)*3.2);font-weight:700;pointer-events:auto}
+  .con-claim:disabled{background:#e7dfcf;color:var(--t-mut)}
 
   /* records */
   .rec-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--s)*1.8)}
-  .rec-cell{display:flex;flex-direction:column;gap:calc(var(--s)*.5);background:var(--paper2);border:calc(var(--s)*.26) solid var(--paper-line);border-radius:calc(var(--s)*2.4);padding:calc(var(--s)*2.2)}
+  .rec-cell{display:flex;flex-direction:column;gap:calc(var(--s)*.4);background:var(--paper2);border:calc(var(--s)*.26) solid var(--paper-line);border-radius:calc(var(--s)*2.4);padding:calc(var(--s)*2.2)}
   .rec-cell span{font-size:calc(var(--s)*2.85);color:var(--t-mut);font-weight:600}
-  .rec-cell b{font-family:var(--font-d);font-weight:700;font-size:calc(var(--s)*5.2);letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
-  #rec-ach{display:flex;flex-direction:column;gap:calc(var(--s)*1.6)}
+  .rec-cell b{font-family:var(--font-d);font-weight:700;font-size:calc(var(--s)*5);letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+  .rec-list{display:flex;flex-direction:column;gap:calc(var(--s)*1.4)}
   .ach{display:flex;align-items:center;gap:calc(var(--s)*2);padding:calc(var(--s)*1.8) calc(var(--s)*2);border-radius:calc(var(--s)*2.4);border:calc(var(--s)*.26) solid var(--paper-line);background:var(--paper2)}
   .ach.off{opacity:.6}
   .ach-ic{display:inline-flex;align-items:center;justify-content:center;width:calc(var(--s)*8.4);height:calc(var(--s)*8.4);flex:none;border-radius:calc(var(--s)*2.2);background:#eae2d3;color:var(--accent-deep)}
@@ -280,391 +306,419 @@
   .ver{margin-top:calc(var(--s)*3.2);font-size:calc(var(--s)*2.85);line-height:1.55;color:var(--t-mut)}
 
   /* daily */
-  .daily-big{font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*7.6);letter-spacing:-.03em;line-height:1.02;margin-bottom:calc(var(--s)*3)}
+  .daily-big{font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*7.4);letter-spacing:-.03em;line-height:1.02;margin-bottom:calc(var(--s)*2.8)}
   .daily-meta{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--s)*1.6)}
   .daily-meta div{display:flex;flex-direction:column;gap:calc(var(--s)*.4);background:var(--paper2);border:calc(var(--s)*.26) solid var(--paper-line);border-radius:calc(var(--s)*2.4);padding:calc(var(--s)*2.2)}
   .daily-meta span{font-size:calc(var(--s)*2.85);color:var(--t-mut);font-weight:600}
-  .daily-meta b{font-family:var(--font-d);font-weight:700;font-size:calc(var(--s)*4);letter-spacing:-.015em;line-height:1.15}
+  .daily-meta b{font-family:var(--font-d);font-weight:700;font-size:calc(var(--s)*3.8);letter-spacing:-.015em;line-height:1.15}
   .daily-rules{margin:calc(var(--s)*3) 0;padding-left:calc(var(--s)*4.4);font-size:calc(var(--s)*3.3);line-height:1.5;color:#3a352c}
   .daily-rules li{margin-bottom:calc(var(--s)*1.3)}
   .daily-rules li::marker{color:var(--accent-deep);font-weight:700}
   #btn-daily-play{margin-top:calc(var(--s)*1)}
 
+  /* how to play */
+  .book-sec{margin-bottom:calc(var(--s)*4.4)}
+  .book-sec h3{font-family:var(--font-d);font-weight:700;font-size:calc(var(--s)*5);letter-spacing:-.02em;line-height:1.1;margin-bottom:calc(var(--s)*1.4)}
+  .book-sec p{font-size:calc(var(--s)*3.45);line-height:1.5;color:#3a352c;margin-bottom:calc(var(--s)*1.6)}
+  .book-sec p b{color:var(--t-ink);font-weight:700}
+  .book-row{display:flex;align-items:flex-start;gap:calc(var(--s)*2.4);padding:calc(var(--s)*2.1) 0;border-top:calc(var(--s)*.22) solid var(--paper-line);font-size:calc(var(--s)*3.35);line-height:1.45;color:#3a352c}
+  .book-row .tag{flex:none;min-width:calc(var(--s)*13);text-align:center;padding:calc(var(--s)*.7) calc(var(--s)*1.4);border-radius:calc(var(--s)*2);font-family:var(--font-b);font-weight:700;font-size:calc(var(--s)*3);background:#e7dfcf;color:var(--t-ink)}
+  .book-row .tag.good{background:#d6ebe2;color:var(--good-deep)}
+  .book-row .tag.bad{background:#f6dad4;color:var(--bad-deep)}
+  .book-row .tag.gold{background:#f8e7c8;color:var(--gold-deep)}
+  .book-row b{color:var(--t-ink);font-weight:700}
+  .book-keys{display:flex;flex-wrap:wrap;gap:calc(var(--s)*1.8) calc(var(--s)*2.6);font-size:calc(var(--s)*3.2);color:var(--t-mut)}
+  .book-keys>span{display:inline-flex;align-items:center;gap:calc(var(--s)*.8)}
+
   /* ---------- bottom sheets (pause, win, loss) ---------- */
-  .sheet-wrap{z-index:14;justify-content:flex-end;align-items:center;background:rgba(8,7,6,.58)}
-  .sheet{width:100%;background:var(--paper);color:var(--t-ink);border-radius:calc(var(--s)*4.6) calc(var(--s)*4.6) 0 0;padding:calc(var(--s)*2.4) var(--pad) calc(var(--safe-b) + var(--s)*3.6);box-shadow:0 calc(var(--s)*-1.4) 0 rgba(0,0,0,.22)}
+  .sheet-wrap{z-index:18;justify-content:flex-end;align-items:center;background:rgba(8,7,6,.6)}
+  .sheet{width:100%;max-height:92%;overflow-y:auto;touch-action:pan-y;background:var(--paper);color:var(--t-ink);border-radius:calc(var(--s)*4.6) calc(var(--s)*4.6) 0 0;padding:calc(var(--s)*2.4) var(--pad) calc(var(--safe-b) + var(--s)*3.6);box-shadow:0 calc(var(--s)*-1.4) 0 rgba(0,0,0,.22)}
   .sheet-wrap:not(.hidden) .sheet{animation:sheetUp .26s cubic-bezier(.2,.8,.2,1) both}
   @keyframes sheetUp{from{transform:translateY(22%);opacity:.6}to{transform:translateY(0);opacity:1}}
   .sheet-grip{width:calc(var(--s)*9);height:calc(var(--s)*.8);border-radius:999px;background:#cfc5b2;margin:0 auto calc(var(--s)*2.4)}
   .sheet-kicker{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--s)*2);font-size:calc(var(--s)*3.1);font-weight:700;color:var(--t-mut);letter-spacing:.01em}
   .badge{display:inline-flex;align-items:center;padding:calc(var(--s)*.5) calc(var(--s)*1.5);border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:calc(var(--s)*2.8);font-weight:700}
-  .sheet-title{font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*9.8);letter-spacing:-.035em;line-height:.95;margin-top:calc(var(--s)*1.2)}
+  .badge.dark{background:var(--ink2);color:var(--gold)}
+  .sheet-title{font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*9);letter-spacing:-.035em;line-height:.95;margin-top:calc(var(--s)*1.2)}
   .sheet-title.loss{color:var(--bad-deep);font-size:calc(var(--s)*8.2)}
-  .result-top{display:flex;align-items:center;gap:calc(var(--s)*3);margin-top:calc(var(--s)*3)}
-  .grade{width:calc(var(--s)*19);height:calc(var(--s)*19);flex:none;display:flex;align-items:center;justify-content:center;border-radius:calc(var(--s)*3.4);background:var(--gc,var(--gold-deep));color:var(--paper2);font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*11.5);line-height:1;letter-spacing:-.04em}
+  .result-top{display:flex;align-items:center;gap:calc(var(--s)*3);margin-top:calc(var(--s)*2.8)}
+  .grade{width:calc(var(--s)*17);height:calc(var(--s)*17);flex:none;display:flex;align-items:center;justify-content:center;border-radius:calc(var(--s)*3.4);background:var(--gc,var(--good-deep));color:var(--paper2);font-family:var(--font-d);font-weight:800;font-size:calc(var(--s)*10);line-height:1;letter-spacing:-.04em}
   .result-nums{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--s)*1.8) calc(var(--s)*2.4);min-width:0}
   .result-nums div{display:flex;flex-direction:column;gap:calc(var(--s)*.2);min-width:0}
   .result-nums span{font-size:calc(var(--s)*2.9);color:var(--t-mut);font-weight:600;line-height:1.25}
   .result-nums b{font-family:var(--font-d);font-weight:700;font-size:calc(var(--s)*5);letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
   .result-nums .cy{color:var(--good-deep)}
   .result-nums .gold{color:var(--accent-deep)}
-  .rank-line{margin-top:calc(var(--s)*3);padding-top:calc(var(--s)*2.6);border-top:calc(var(--s)*.22) solid var(--paper-line)}
-  .rank-line-top{display:flex;align-items:baseline;justify-content:space-between;gap:calc(var(--s)*2);font-size:calc(var(--s)*3.1);color:var(--t-mut);margin-bottom:calc(var(--s)*1.4)}
-  .rank-line-top b{font-family:var(--font-d);font-weight:700;font-size:calc(var(--s)*3.9);letter-spacing:-.015em;color:var(--t-ink)}
-  .missions{list-style:none;padding:0;margin:calc(var(--s)*2.6) 0 0;display:flex;flex-direction:column;gap:calc(var(--s)*1.2)}
-  .missions li{display:flex;align-items:center;gap:calc(var(--s)*1.8);background:var(--paper2);border:calc(var(--s)*.24) solid var(--paper-line);border-radius:calc(var(--s)*2.2);padding:calc(var(--s)*1.6) calc(var(--s)*2);font-size:calc(var(--s)*3.05);line-height:1.3}
-  .m-ic{display:inline-flex;flex:none;color:var(--accent-deep)}
-  .m-ic svg{width:calc(var(--s)*4);height:calc(var(--s)*4)}
-  .missions li.done .m-ic{color:var(--good-deep)}
-  .m-txt{flex:1;min-width:0}
-  .m-prog{font-size:calc(var(--s)*2.9);color:var(--t-mut);font-variant-numeric:tabular-nums;white-space:nowrap}
-  .missions li b{font-family:var(--font-d);font-weight:700;font-size:calc(var(--s)*3.3);color:var(--accent-deep);font-variant-numeric:tabular-nums}
+  .result-note{margin-top:calc(var(--s)*2.6);font-size:calc(var(--s)*3.3);line-height:1.45;color:#3a352c}
+  .result-note b{color:var(--t-ink);font-weight:700}
+  .unlock-list{list-style:none;padding:0;margin:calc(var(--s)*2.2) 0 0;display:flex;flex-direction:column;gap:calc(var(--s)*1.2)}
+  .unlock-list li{display:flex;align-items:center;gap:calc(var(--s)*1.6);background:var(--paper2);border:calc(var(--s)*.24) solid var(--paper-line);border-radius:calc(var(--s)*2.2);padding:calc(var(--s)*1.5) calc(var(--s)*2);font-size:calc(var(--s)*3.1);line-height:1.3}
+  .unlock-list li svg{width:calc(var(--s)*4);height:calc(var(--s)*4);flex:none;color:var(--good-deep)}
+  .unlock-list li b{color:var(--accent-deep);font-variant-numeric:tabular-nums}
+  .stars-big{display:flex;gap:calc(var(--s)*1);margin-top:calc(var(--s)*2.4);align-items:center}
+  .stars-big svg{width:calc(var(--s)*6);height:calc(var(--s)*6);color:#d6ccba}
+  .stars-big svg.on{color:var(--gold-deep)}
+  .stars-big span{margin-left:calc(var(--s)*1.4);font-size:calc(var(--s)*3.1);color:var(--t-mut)}
   .sheet-actions{margin-top:calc(var(--s)*3.2);display:flex;flex-direction:column;gap:calc(var(--s)*2)}
   .sheet-actions .row{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--s)*2)}
-  .verdict{font-size:calc(var(--s)*3.4);line-height:1.45;color:#3a352c;margin-top:calc(var(--s)*1.6)}
-  .verdict b{color:var(--t-ink);font-weight:700}
-  .versus{margin-top:calc(var(--s)*2.6);display:flex;flex-direction:column;gap:calc(var(--s)*1.2)}
-  .versus-row{display:flex;align-items:baseline;justify-content:space-between;gap:calc(var(--s)*2);font-size:calc(var(--s)*3.1);color:var(--t-mut);font-weight:600}
-  .versus-row b{font-family:var(--font-d);font-weight:700;font-size:calc(var(--s)*4.4);letter-spacing:-.02em;color:var(--t-ink);font-variant-numeric:tabular-nums}
-  .versus-row b.bad{color:var(--bad-deep)}
-  .versus .bar{margin-bottom:calc(var(--s)*.6)}
-  .kept{display:flex;align-items:baseline;justify-content:space-between;gap:calc(var(--s)*2);margin-top:calc(var(--s)*2.4);padding-top:calc(var(--s)*2.2);border-top:calc(var(--s)*.22) solid var(--paper-line);font-size:calc(var(--s)*3.1);color:var(--t-mut);font-weight:600}
-  .kept b{font-family:var(--font-d);font-weight:700;font-size:calc(var(--s)*4.4);letter-spacing:-.02em;color:var(--accent-deep);font-variant-numeric:tabular-nums}
   .pause-sub{font-size:calc(var(--s)*3.4);line-height:1.45;color:var(--t-mut);margin-top:calc(var(--s)*2)}
   .pause-btns{margin-top:calc(var(--s)*3);display:flex;flex-direction:column;gap:calc(var(--s)*2)}
   .pause-row{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--s)*2)}
 
   @media (prefers-reduced-motion: reduce){
-    .overlay:not(.hidden),.sheet,.pop,.toast,#battle-banner:not(.hidden),#hud-army.bump{animation:none !important}
+    .overlay:not(.hidden),.sheet,.pop,.toast,.wave-banner,.boss-cry,.team-chip.bump{animation:none !important}
   }
-  html.rm .overlay:not(.hidden),html.rm .sheet,html.rm .pop,html.rm .toast,html.rm #battle-banner:not(.hidden),html.rm #hud-army.bump{animation:none !important}
-  html.rm .bar>span,html.rm .toggle,html.rm .toggle::before,html.rm .toggle::after,html.rm .btn,html.rm #hud-army,html.rm .bb-meter span{transition:none !important}
+  html.rm .overlay:not(.hidden),html.rm .sheet,html.rm .pop,html.rm .toast,html.rm .wave-banner,html.rm .boss-cry,html.rm .team-chip.bump{animation:none !important}
+  html.rm .bar>span,html.rm .toggle,html.rm .toggle::before,html.rm .toggle::after,html.rm .btn,html.rm .xp-track>span{transition:none !important}
 </style>
 <script src="./sdk.js"></script>
 <script src="./audio.js"></script>
-<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/postprocessing/EffectComposer.js":"./vendor/addons/postprocessing/EffectComposer.js","three/addons/postprocessing/RenderPass.js":"./vendor/addons/postprocessing/RenderPass.js","three/addons/postprocessing/UnrealBloomPass.js":"./vendor/addons/postprocessing/UnrealBloomPass.js","three/addons/postprocessing/OutputPass.js":"./vendor/addons/postprocessing/OutputPass.js","three/addons/loaders/GLTFLoader.js":"./vendor/addons/loaders/GLTFLoader.js","three/addons/loaders/HDRLoader.js":"./vendor/addons/loaders/HDRLoader.js","three/addons/utils/SkeletonUtils.js":"./vendor/addons/utils/SkeletonUtils.js","three/addons/utils/BufferGeometryUtils.js":"./vendor/addons/utils/BufferGeometryUtils.js"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/postprocessing/EffectComposer.js":"./vendor/addons/postprocessing/EffectComposer.js","three/addons/postprocessing/RenderPass.js":"./vendor/addons/postprocessing/RenderPass.js","three/addons/postprocessing/UnrealBloomPass.js":"./vendor/addons/postprocessing/UnrealBloomPass.js","three/addons/postprocessing/OutputPass.js":"./vendor/addons/postprocessing/OutputPass.js","three/addons/postprocessing/MaskPass.js":"./vendor/addons/postprocessing/MaskPass.js","three/addons/postprocessing/Pass.js":"./vendor/addons/postprocessing/Pass.js","three/addons/postprocessing/ShaderPass.js":"./vendor/addons/postprocessing/ShaderPass.js","three/addons/shaders/CopyShader.js":"./vendor/addons/shaders/CopyShader.js","three/addons/shaders/LuminosityHighPassShader.js":"./vendor/addons/shaders/LuminosityHighPassShader.js","three/addons/shaders/OutputShader.js":"./vendor/addons/shaders/OutputShader.js","three/addons/loaders/GLTFLoader.js":"./vendor/addons/loaders/GLTFLoader.js","three/addons/loaders/HDRLoader.js":"./vendor/addons/loaders/HDRLoader.js","three/addons/utils/SkeletonUtils.js":"./vendor/addons/utils/SkeletonUtils.js","three/addons/utils/BufferGeometryUtils.js":"./vendor/addons/utils/BufferGeometryUtils.js"}}</script>
 </head>
 <body>
 <div id="app">
-  <canvas id="stage" aria-label="Headcount game field" tabindex="0"></canvas>
+  <canvas id="stage" aria-label="Headcount arena" tabindex="0"></canvas>
   <div id="ui">
 
     <!-- ============ HUD ============ -->
     <div id="hud" class="hidden">
       <div class="hud-top">
         <div class="hud-left">
-          <button id="btn-pause" class="icon-btn" aria-label="Pause"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 5v14M16 5v14"/></svg></button>
+          <button id="btn-pause" class="icon-btn" aria-label="Pause" data-ic="pause"></button>
           <div class="hud-floor">
-            <span class="f-num" id="hud-floor">Floor 1</span>
-            <span class="f-sub"><em id="hud-rank">Side project</em> &middot; <span id="hud-theme">Office</span></span>
+            <span class="f-num" id="hud-office">Garage</span>
+            <span class="f-sub"><span id="hud-mode">Shift</span> &middot; <span id="hud-wave">Wave 1</span></span>
           </div>
         </div>
-        <div class="boss-chip" id="boss-chip">
-          <span class="b-lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Prod</span>
-          <b id="hud-boss">0</b>
+        <div class="hud-tr">
+          <div class="hearts" id="hud-hearts" aria-label="Hearts"></div>
+          <div class="team-chip" id="hud-team-chip"><span id="hud-team">2</span><small>team</small></div>
         </div>
       </div>
-      <div class="crew-box">
-        <span class="crew-label">Team</span>
-        <div class="crew-row">
-          <span id="hud-army">10</span>
-          <span id="streak-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.2 2-4.2.2 1.6.9 2.5 2 3.2C11.5 8.5 12 6 12 3z"/></svg><span id="hud-streak">3 streak</span></span>
-        </div>
-        <div id="hud-next"></div>
+      <div id="boss-bar" class="boss-bar hidden">
+        <div class="boss-name"><span id="boss-name">Boss</span><span id="boss-pct">100%</span></div>
+        <div class="bar boss-track"><span id="boss-fill"></span></div>
       </div>
-      <div class="hud-right">
-        <button id="btn-undo" class="icon-btn" aria-label="Undo last gate">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h10a4.5 4.5 0 0 1 0 9h-3"/><path d="M8 5L4 9l4 4"/></svg>
-          <span id="hud-undo">1</span>
-        </button>
-      </div>
+      <div class="xp-wrap"><div class="xp-track"><span id="xp-fill"></span></div><span class="xp-label" id="xp-label">Lv 1</span></div>
+      <div id="boss-cry" class="boss-cry hidden"><b id="boss-cry-name"></b><span id="boss-cry-line"></span></div>
+      <div id="wave-banner" class="wave-banner hidden"><b id="wave-text">Wave 1</b></div>
       <div class="od-wrap">
-        <button id="btn-overdrive" aria-label="Activate Momentum" disabled>
+        <button id="btn-overdrive" aria-label="Trigger Momentum" disabled>
           <span class="od-fill" id="od-fill"></span>
           <span class="od-label" id="od-label">Momentum</span>
         </button>
       </div>
-      <div id="battle-banner" class="hidden">
-        <div class="bb-title">Prod is live</div>
-        <div class="bb-row"><b id="bb-army">0</b><span class="bb-vs">vs</span><b id="bb-inc">0</b></div>
-        <div class="bb-sub">Tap to add power &middot; bonus <span id="bb-bonus">+0</span></div>
-        <div class="bb-meter"><span id="bb-fill"></span></div>
-      </div>
     </div>
 
-    <div id="flash"></div>
-    <div id="pops"></div>
-    <div id="toasts"></div>
-
-    <!-- ============ LOADING ============ -->
-    <section id="scr-load" class="overlay" aria-live="polite">
-      <div class="load-mark">H</div>
-      <div class="load-title">Headcount</div>
-      <div class="load-sub">Grow the team. Beat Prod.</div>
-      <div class="load-bar bar"><span id="load-fill"></span></div>
-      <div class="load-meta" style="width:calc(var(--s)*64);max-width:100%"><span id="load-status">Loading</span><span id="load-pct">0%</span></div>
-      <div class="load-error hidden" id="load-error">This game needs WebGL. Open it in a recent Chrome, Safari or Firefox with hardware acceleration enabled.</div>
-      <button id="load-retry" class="btn ghost small load-retry hidden" type="button">Retry</button>
-    </section>
-
-    <!-- ============ HOME ============ -->
-    <section id="scr-home" class="overlay hidden">
-      <header class="topbar">
-        <div class="brand"><span class="brand-mark">H</span><span class="brand-name">Headcount</span></div>
-        <div class="topbtns">
-          <button id="btn-sound" class="icon-btn" aria-label="Toggle sound" title="Sound (M)"></button>
-          <button id="btn-settings" class="icon-btn" aria-label="Settings" title="Settings" data-ic="settings"></button>
-        </div>
-      </header>
-      <div class="home-hero">
-        <p class="eyebrow">One-thumb office climb</p>
-        <h1 class="home-title">Headcount</h1>
-        <p class="home-sub">Grow a team through math gates and outnumber Prod on every floor.</p>
+    <!-- ============ CARD DRAFT ============ -->
+    <section id="scr-cards" class="overlay hidden" role="dialog" aria-label="Pick a card">
+      <div class="cd-head">
+        <span class="cd-kicker" id="card-kicker">Level up</span>
+        <h2 class="cd-title" id="card-title">Pick a card</h2>
       </div>
-      <div class="home-bottom">
-        <div class="card mission-card">
-          <div class="mc-top">
-            <span class="mc-label">Current rank</span>
-            <span class="wallet" id="home-wallet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.6 10.1c.4-.7 1.3-1.1 2.4-1.1 1.4 0 2.4.7 2.4 1.7 0 2.3-4.8 1.3-4.8 3.6 0 1.1 1.1 1.7 2.4 1.7 1.1 0 2-.4 2.4-1.1"/></svg><b id="home-credits">0</b></span>
-          </div>
-          <div class="mc-rank"><b id="home-rank">Side project</b><span id="home-rank-next">Next: Garage at 1 floor</span></div>
-          <div class="bar amber"><span id="home-rank-fill"></span></div>
-          <p class="mc-goal" id="home-goal">Goal: clear 18 floors and take the company public.</p>
-          <div class="stat-strip">
-            <div><span>Best team</span><b id="home-best">0</b></div>
-            <div><span>Top floor</span><b id="home-top">0</b></div>
-            <div><span>Runs</span><b id="home-runs">0</b></div>
-          </div>
-        </div>
-        <button id="btn-play" class="btn primary" data-action="start"></button>
-        <nav class="home-nav" aria-label="More">
-          <button id="btn-lab" class="nav-btn" data-ic="tune"><span>Upgrades</span></button>
-          <button id="btn-daily" class="nav-btn" data-ic="calendar"><span>Daily</span></button>
-          <button id="btn-book" class="nav-btn" data-ic="book"><span>How to play</span></button>
-          <button id="btn-records" class="nav-btn" data-ic="trophy"><span>Records</span></button>
-        </nav>
-        <div class="home-log" id="home-log">Side project &middot; 0 floors cleared</div>
-      </div>
+      <div class="cd-list" id="card-list"></div>
+      <div class="cd-foot"><button id="btn-reroll" class="btn ghost small" type="button">Reroll</button></div>
+      <p class="cd-hint">Tap a card. Keys 1, 2, 3 also work.</p>
     </section>
-
-    <!-- ============ UPGRADES ============ -->
-    <section id="scr-lab" class="overlay page hidden">
-      <header class="page-head">
-        <button id="btn-lab-back" class="icon-btn" aria-label="Back" data-ic="back"></button>
-        <h2>Upgrades</h2>
-        <span class="wallet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.6 10.1c.4-.7 1.3-1.1 2.4-1.1 1.4 0 2.4.7 2.4 1.7 0 2.3-4.8 1.3-4.8 3.6 0 1.1 1.1 1.7 2.4 1.7 1.1 0 2-.4 2.4-1.1"/></svg><b id="lab-credits">0</b></span>
-      </header>
-      <div class="page-body">
-        <div id="lab-grid"></div>
-        <p class="lab-foot" id="lab-note">Credits and upgrades carry across every shift. Buy once, keep it for good.</p>
-      </div>
-    </section>
-
-    <!-- ============ HOW TO PLAY ============ -->
-    <section id="scr-book" class="overlay page hidden">
-      <header class="page-head">
-        <button id="btn-book-back" class="icon-btn" aria-label="Back" data-ic="back"></button>
-        <h2>How to play</h2>
-      </header>
-      <div class="page-body">
-        <div class="book-sec">
-          <h3>The loop</h3>
-          <div class="book-row"><span class="tag">Steer</span><span>Drag anywhere on the field, or use <b>left / right arrows</b> and <b>A / D</b>. The founder leans into the lane you pick.</span></div>
-          <div class="book-row"><span class="tag good">Boost</span><span>Every row has one <b>boost gate</b> (<b>+</b> or <b>&times;</b>) and one <b>trap gate</b> (<b>&minus;</b> or <b>&divide;</b>). Boost gates grow the team; trap gates cut it.</span></div>
-          <div class="book-row"><span class="tag bad">Trap</span><span>When a preview is shown, it gives the result for the lane you are steering toward. Momentum ignores traps for a few seconds and adds 20% to boost gates.</span></div>
-          <div class="book-row"><span class="tag gold">Bonus</span><span>Grab gold <b>bonus tokens</b> between gates: each adds <b>+10</b> power during the Prod clash.</span></div>
-          <div class="book-row"><span class="tag bad">Outage</span><span>An outage blocks one lane between gates. Clip it and lose <b>12%</b> of the team. Steer around it.</span></div>
-          <div class="book-row"><span class="tag good">Prod</span><span>After the last gate, tap fast to add bonus power. If team + bonus beats Prod&rsquo;s incident count, the floor is cleared.</span></div>
-        </div>
-        <div class="book-sec">
-          <h3>Gate math</h3>
-          <div class="book-row"><span class="tag good">+8</span><span>Adds 8 people. <b>10 &rarr; 18</b></span></div>
-          <div class="book-row"><span class="tag good">&times;2</span><span>Doubles the team. <b>18 &rarr; 36</b>, capped at 999.</span></div>
-          <div class="book-row"><span class="tag bad">&minus;10</span><span>Takes 10 away. <b>36 &rarr; 26</b></span></div>
-          <div class="book-row"><span class="tag bad">&divide;2</span><span>Halves the team, rounding down. <b>36 &rarr; 18</b></span></div>
-          <div class="book-row"><span class="tag">Rewind</span><span><b>Rewind</b> undoes the last gate and restores the team and streak from before it. One use per floor, more with the Rewind upgrade.</span></div>
-          <div class="book-row"><span class="tag">Grade</span><span>S for 60% of Prod left over, A for 35%, B for 12%, C below. Higher grades pay more credits.</span></div>
-        </div>
-        <div class="book-sec">
-          <h3>Ranks and credits</h3>
-          <p>Floors cleared move you up the ladder: <b>Side project, Garage, Pre-seed, Seed, Series A, Series B, Unicorn, IPO</b> at 18 floors. Each rank pays a one-time credit bonus. Credits buy upgrades and stay with you across shifts.</p>
-          <div class="ladder" id="book-ladder"></div>
-        </div>
-        <div class="book-sec">
-          <h3>Controls</h3>
-          <div class="book-keys">
-            <span><span class="kbd">&larr;</span><span class="kbd">&rarr;</span> steer</span>
-            <span><span class="kbd">Space</span> tap in clash</span>
-            <span><span class="kbd">Q</span> Momentum</span>
-            <span><span class="kbd">Z</span> Rewind</span>
-            <span><span class="kbd">P</span> pause</span>
-            <span><span class="kbd">M</span> sound</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ RECORDS ============ -->
-    <section id="scr-records" class="overlay page hidden">
-      <header class="page-head">
-        <button id="btn-records-back" class="icon-btn" aria-label="Back" data-ic="back"></button>
-        <h2>Records</h2>
-        <span class="mc-label" id="rec-count">0 / 8</span>
-      </header>
-      <div class="page-body">
-        <div class="rec-grid" id="rec-grid"></div>
-        <div class="section-title">Rank ladder</div>
-        <div class="ladder" id="rec-ranks"></div>
-        <div class="section-title">Achievements</div>
-        <div id="rec-ach"></div>
-      </div>
-    </section>
-
-    <!-- ============ SETTINGS ============ -->
-    <section id="scr-settings" class="overlay page hidden">
-      <header class="page-head">
-        <button id="btn-settings-back" class="icon-btn" aria-label="Back" data-ic="back"></button>
-        <h2>Settings</h2>
-      </header>
-      <div class="page-body">
-        <div class="set-row">
-          <div class="set-txt"><b>Sound</b><span>All music and effects</span></div>
-          <button class="toggle" data-set="sound" role="switch" aria-label="Sound" aria-pressed="true"></button>
-        </div>
-        <div class="set-row">
-          <div class="set-txt"><b>Effects</b><span>Gate hits, taps and coins</span></div>
-          <button class="toggle" data-set="fx" role="switch" aria-label="Effects" aria-pressed="true"></button>
-        </div>
-        <div class="set-row">
-          <div class="set-txt"><b>Music</b><span>Background soundtrack</span></div>
-          <button class="toggle" data-set="music" role="switch" aria-label="Music" aria-pressed="true"></button>
-        </div>
-        <div class="set-row">
-          <div class="set-txt"><b>Haptics</b><span>Vibrate on heavy hits where supported</span></div>
-          <button class="toggle" data-set="haptics" role="switch" aria-label="Haptics" aria-pressed="true"></button>
-        </div>
-        <div class="set-row">
-          <div class="set-txt"><b>Reduce motion</b><span>Softer camera shake and fewer particles</span></div>
-          <button class="toggle" data-set="reduceMotion" role="switch" aria-label="Reduce motion" aria-pressed="false"></button>
-        </div>
-        <div class="reset-box">
-          <p>Reset progress clears credits, upgrades, ranks and records on this device. Settings are kept.</p>
-          <div class="reset-actions" id="reset-actions">
-            <button id="btn-reset" class="btn danger" style="flex:1">Reset progress</button>
-          </div>
-          <div class="reset-actions hidden" id="reset-confirm">
-            <button id="btn-reset-yes" class="btn danger" style="flex:1">Yes, reset</button>
-            <button id="btn-reset-no" class="btn ghost small" style="flex:1">Cancel</button>
-          </div>
-        </div>
-        <p class="ver">Headcount, version 6.<br>3D models: Kenney and Polyhaven (CC0). Studio HDR, floor textures and props: Polyhaven (CC0). Fonts: Bricolage Grotesque and Instrument Sans (SIL Open Font License). Sound is synthesised in your browser.</p>
-      </div>
-    </section>
-
-    <!-- ============ DAILY ============ -->
-    <section id="scr-daily" class="overlay page hidden">
-      <header class="page-head">
-        <button id="btn-daily-back" class="icon-btn" aria-label="Back" data-ic="back"></button>
-        <h2>Daily challenge</h2>
-      </header>
-      <div class="page-body">
-        <div class="daily-big">One floor.<br>Same gates for everyone.</div>
-        <div class="daily-meta">
-          <div><span>Date</span><b id="daily-date">-</b></div>
-          <div><span>Gate seed</span><b id="daily-seed">-</b></div>
-          <div><span>Gate previews</span><b>Both lanes</b></div>
-          <div><span>Your best today</span><b id="daily-best">0 team</b></div>
-        </div>
-        <ul class="daily-rules">
-          <li>Nine gates, two outages, three bonus tokens, all generated from today&rsquo;s date.</li>
-          <li>Both lanes show the projected team size, so the puzzle is pure steering and counting.</li>
-          <li>A win pays double credits and counts toward the Daily win achievement.</li>
-          <li>Retries are open all day. Only your best team score is kept.</li>
-        </ul>
-        <button id="btn-daily-play" class="btn primary">Play daily floor</button>
-      </div>
-    </section>
-
-    <!-- ============ PAUSE ============ -->
-    <section id="scr-pause" class="overlay sheet-wrap hidden">
-      <div class="sheet">
-        <div class="sheet-grip"></div>
-        <div class="sheet-kicker" id="pause-floor">Floor 1</div>
-        <h2 class="sheet-title">Paused</h2>
-        <p class="pause-sub">Take a breath. The floor waits.</p>
-        <div class="pause-btns">
-          <button id="btn-resume" class="btn primary">Resume</button>
-          <div class="pause-row">
-            <button id="btn-pause-restart" class="btn ghost small">Restart floor</button>
-            <button id="btn-pause-book" class="btn ghost small">How to play</button>
-          </div>
-          <div class="pause-row">
-            <button id="btn-pause-settings" class="btn ghost small">Settings</button>
-            <button id="btn-pause-quit" class="btn ghost small">Quit to home</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ WIN ============ -->
-    <section id="scr-win" class="overlay sheet-wrap hidden">
-      <div class="sheet">
-        <div class="sheet-grip"></div>
-        <div class="sheet-kicker"><span id="win-floor">Floor 1 cleared</span><span class="badge hidden" id="win-daily">Daily</span></div>
-        <h2 class="sheet-title win" id="win-title">Floor cleared</h2>
-        <div class="result-top">
-          <div class="grade" id="win-grade">A</div>
-          <div class="result-nums">
-            <div><span>Team left</span><b class="cy num" id="win-surv">0</b></div>
-            <div><span>Credits earned</span><b class="gold num" id="win-coins">+0</b></div>
-            <div><span>Streak bonus</span><b class="gold num" id="win-streak">+0</b></div>
-            <div><span>Longest streak</span><b class="num" id="win-streak-n">0</b></div>
-          </div>
-        </div>
-        <div class="rank-line" id="win-rank-line">
-          <div class="rank-line-top"><b id="win-rank">Side project</b><span id="win-rank-next">Next: Garage</span></div>
-          <div class="bar amber"><span id="win-rank-fill"></span></div>
-        </div>
-        <ul class="missions" id="win-missions"></ul>
-        <div class="sheet-actions">
-          <button id="btn-next" class="btn primary">Next floor</button>
-          <div class="row">
-            <button id="btn-win-lab" class="btn ghost small">Upgrades</button>
-            <button id="btn-win-home" class="btn ghost small">Home</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ LOSS ============ -->
-    <section id="scr-loss" class="overlay sheet-wrap hidden">
-      <div class="sheet">
-        <div class="sheet-grip"></div>
-        <div class="sheet-kicker"><span id="loss-floor">Floor 1</span><span class="badge hidden" id="loss-daily">Daily</span></div>
-        <h2 class="sheet-title loss" id="loss-title">Prod wins this round</h2>
-        <p class="verdict" id="loss-line"></p>
-        <div class="versus" id="loss-versus">
-          <div class="versus-row"><span>Team plus tap bonus</span><b id="loss-army">0</b></div>
-          <div class="bar"><span id="loss-bar-crew"></span></div>
-          <div class="versus-row"><span>Prod incidents</span><b class="bad" id="loss-inc">0</b></div>
-          <div class="bar"><span id="loss-bar-inc"></span></div>
-        </div>
-        <div class="kept"><span>Credits kept this shift</span><b id="loss-kept">0</b></div>
-        <ul class="missions" id="loss-missions"></ul>
-        <div class="sheet-actions">
-          <button id="btn-retry" class="btn primary">Retry floor</button>
-          <button id="btn-loss-home" class="btn ghost small">Home</button>
-        </div>
-      </div>
-    </section>
-
   </div>
+
+  <div id="flash"></div>
+  <div id="pops"></div>
+  <div id="toasts"></div>
+
+  <!-- ============ LOADING ============ -->
+  <section id="scr-load" class="overlay" aria-live="polite">
+    <div class="load-mark">H</div>
+    <div class="load-title">Headcount</div>
+    <div class="load-sub">Office Siege</div>
+    <div class="load-bar bar"><span id="load-fill"></span></div>
+    <div class="load-meta" style="width:calc(var(--s)*64);max-width:100%"><span id="load-status">Loading</span><span id="load-pct">0%</span></div>
+    <div class="load-error hidden" id="load-error">This game needs WebGL. Open it in a recent Chrome, Safari or Firefox with hardware acceleration enabled.</div>
+    <button id="load-retry" class="btn ghost small load-retry hidden" type="button">Retry</button>
+  </section>
+
+  <!-- ============ HOME ============ -->
+  <section id="scr-home" class="overlay hidden">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">H</span><span class="brand-name">Headcount</span></div>
+      <div class="topbtns">
+        <button id="btn-sound" class="icon-btn" aria-label="Toggle sound" title="Sound (M)" data-ic="sound"></button>
+        <button id="btn-settings" class="icon-btn" aria-label="Settings" title="Settings" data-ic="gear"></button>
+      </div>
+    </header>
+    <div class="home-hero">
+      <p class="eyebrow">Office siege roguelite</p>
+      <h1 class="home-title">Headcount</h1>
+      <p class="home-sub" id="home-sub">Hold the night shift. Grow the team, draft cards, trigger Momentum.</p>
+    </div>
+    <div class="home-bottom">
+      <div class="card mission-card">
+        <div class="mc-top">
+          <span class="mc-label" id="home-next-label">Next shift</span>
+          <span class="wallet" id="home-wallet" data-ic="coin"></span>
+        </div>
+        <div class="mc-rank"><b id="home-rank">Garage</b><span id="home-rank-next">3 waves and a boss</span></div>
+        <div class="bar"><span id="home-rank-fill"></span></div>
+        <div class="stat-strip">
+          <div><span>Offices cleared</span><b id="home-cleared">0 / 6</b></div>
+          <div><span>Stars</span><b id="home-stars">0 / 18</b></div>
+          <div><span>Best score</span><b id="home-best">0</b></div>
+        </div>
+      </div>
+      <button id="btn-play" class="btn primary" data-action="start"></button>
+      <nav class="home-nav" aria-label="More">
+        <button id="btn-roadmap" class="nav-btn" data-ic="map"><span>Roadmap</span></button>
+        <button id="btn-company" class="nav-btn" data-ic="wrench"><span>Company</span></button>
+        <button id="btn-founders" class="nav-btn" data-ic="users"><span>Founders</span></button>
+        <button id="btn-contracts" class="nav-btn" data-ic="file"><span>Contracts</span></button>
+        <button id="btn-daily" class="nav-btn" data-ic="calendar"><span>Daily</span></button>
+        <button id="btn-records" class="nav-btn" data-ic="trophy"><span>Records</span></button>
+        <button id="btn-book" class="nav-btn" data-ic="book"><span>How to</span></button>
+        <button id="btn-settings2" class="nav-btn" data-ic="gear"><span>Settings</span></button>
+      </nav>
+      <div class="home-log" id="home-log">Garage &middot; 0 shifts</div>
+    </div>
+  </section>
+
+  <!-- ============ ROADMAP ============ -->
+  <section id="scr-roadmap" class="overlay page hidden">
+    <header class="page-head">
+      <button class="icon-btn back-btn" aria-label="Back" data-ic="back"></button>
+      <h2>Roadmap</h2>
+      <span class="wallet" id="roadmap-wallet"></span>
+    </header>
+    <div class="page-body">
+      <p class="lead">Six offices, one per clear. Every office pays a star for the clear, a star for a flawless shift and a star for beating par time. Stars unlock founders.</p>
+      <div id="roadmap-list"></div>
+    </div>
+  </section>
+
+  <!-- ============ COMPANY ============ -->
+  <section id="scr-company" class="overlay page hidden">
+    <header class="page-head">
+      <button class="icon-btn back-btn" aria-label="Back" data-ic="back"></button>
+      <h2>Company</h2>
+      <span class="wallet" id="company-wallet"></span>
+    </header>
+    <div class="page-body">
+      <p class="lead">Permanent upgrades. Credits carry across every shift, and every upgrade stays.</p>
+      <div id="up-list" class="up-grid"></div>
+      <p class="foot-note">Credits come from cleared shifts, kills, stars, contracts and the Daily Crisis.</p>
+    </div>
+  </section>
+
+  <!-- ============ FOUNDERS ============ -->
+  <section id="scr-founders" class="overlay page hidden">
+    <header class="page-head">
+      <button class="icon-btn back-btn" aria-label="Back" data-ic="back"></button>
+      <h2>Founders</h2>
+      <span class="chip" id="founders-stars">0 / 12 stars</span>
+    </header>
+    <div class="page-body">
+      <p class="lead">Pick who leads the shift. Each founder changes how the run plays. Founders unlock with stars earned on the Roadmap.</p>
+      <div id="founder-list"></div>
+    </div>
+  </section>
+
+  <!-- ============ CONTRACTS ============ -->
+  <section id="scr-contracts" class="overlay page hidden">
+    <header class="page-head">
+      <button class="icon-btn back-btn" aria-label="Back" data-ic="back"></button>
+      <h2>Contracts</h2>
+      <span class="wallet" id="contracts-wallet"></span>
+    </header>
+    <div class="page-body">
+      <p class="lead">Three active contracts. Progress counts every shift and every Daily Crisis. Claim a finished contract for credits; three claims draw a fresh set.</p>
+      <div id="contract-list"></div>
+    </div>
+  </section>
+
+  <!-- ============ DAILY ============ -->
+  <section id="scr-daily" class="overlay page hidden">
+    <header class="page-head">
+      <button class="icon-btn back-btn" aria-label="Back" data-ic="back"></button>
+      <h2>Daily Crisis</h2>
+    </header>
+    <div class="page-body">
+      <div class="daily-big">One office.<br>The same crisis for everyone.</div>
+      <div class="daily-meta">
+        <div><span>Date</span><b id="daily-date">-</b></div>
+        <div><span>Office</span><b id="daily-office">-</b></div>
+        <div><span>Your best today</span><b id="daily-best">0</b></div>
+        <div><span>Streak</span><b id="daily-streak">0 days</b></div>
+      </div>
+      <div class="section-title">Today's modifiers</div>
+      <ul class="daily-rules" id="daily-mods"></ul>
+      <p class="lead" id="daily-pay">The Daily Crisis is fixed: same office, same modifiers, same seed all day. Play a fixed set of loadout: no company upgrades, any founder. The first finished attempt pays credits based on your score.</p>
+      <button id="btn-daily-play" class="btn primary" data-action="start-daily">Play Daily Crisis</button>
+    </div>
+  </section>
+
+  <!-- ============ RECORDS ============ -->
+  <section id="scr-records" class="overlay page hidden">
+    <header class="page-head">
+      <button class="icon-btn back-btn" aria-label="Back" data-ic="back"></button>
+      <h2>Records</h2>
+      <span class="chip" id="rec-ach-count">0 / 10</span>
+    </header>
+    <div class="page-body">
+      <div class="section-title">Career</div>
+      <div class="rec-grid" id="rec-grid"></div>
+      <div class="section-title">Enemies defeated</div>
+      <div class="rec-grid" id="rec-enemies"></div>
+      <div class="section-title">Achievements</div>
+      <div id="rec-ach" class="rec-list"></div>
+    </div>
+  </section>
+
+  <!-- ============ HOW TO PLAY ============ -->
+  <section id="scr-book" class="overlay page hidden">
+    <header class="page-head">
+      <button class="icon-btn back-btn" aria-label="Back" data-ic="back"></button>
+      <h2>How to play</h2>
+    </header>
+    <div class="page-body">
+      <div class="book-sec">
+        <h3>The shift</h3>
+        <p>You are the founder in the middle of a night-office arena. Your team of hires orbits you and fires at anything that gets close. Survive three waves, then beat the boss that walks in.</p>
+        <div class="book-row"><span class="tag">Move</span><span><b>Drag anywhere</b> on the field, or use <b>WASD / arrow keys</b>. Your team follows you.</span></div>
+        <div class="book-row"><span class="tag good">Survive</span><span>You have <b>hearts</b>. Every hit costs one heart and gives a short window of safety. At zero hearts the shift ends.</span></div>
+        <div class="book-row"><span class="tag gold">Level up</span><span>Enemies drop gold <b>tokens</b>. Tokens fill the XP bar; each level offers <b>three cards</b> and you keep one. Reroll to see new cards.</span></div>
+        <div class="book-row"><span class="tag">Momentum</span><span>Kills and tokens charge <b>Momentum</b>. When the bar is full, tap it (or press <b>Space</b>) to enter Overdrive: twice the fire rate, bonus projectiles, faster pickups.</span></div>
+      </div>
+      <div class="book-sec">
+        <h3>Who is coming.</h3>
+        <div class="book-row"><span class="tag bad">Bug</span><span>Small and fast. Comes in numbers.</span></div>
+        <div class="book-row"><span class="tag bad">Scope Creep</span><span>Slow, chunky, splits into two Bugs when defeated.</span></div>
+        <div class="book-row"><span class="tag bad">Email</span><span>Keeps its distance and fires slow orbs. Walk sideways.</span></div>
+        <div class="book-row"><span class="tag bad">Meeting</span><span>Marks a circle under you, then it goes off. Keep moving.</span></div>
+        <div class="book-row"><span class="tag bad">Firewall</span><span>Armoured chase unit. Hits from the front are mostly blocked; circle it.</span></div>
+        <div class="book-row"><span class="tag bad">Ping</span><span>Flashes a lane, then dashes down it. Step out of the lane.</span></div>
+        <div class="book-row"><span class="tag bad">Suit</span><span>Charges after a long windup. Bait the charge, then punish.</span></div>
+        <div class="book-row"><span class="tag bad">Hallucination</span><span>Blinks around the room and fires a spread of orbs.</span></div>
+      </div>
+      <div class="book-sec">
+        <h3>Bosses</h3>
+        <p>Every office ends with a boss that has two phases. Watch the floor: circles, lanes, rings with a gap and lightning strikes are all marked before they hit. The gap in a ring is the safe spot. Bosses drop the shift win, not extra time.</p>
+      </div>
+      <div class="book-sec">
+        <h3>Progress</h3>
+        <p>Clearing an office unlocks the next one, and its <b>Overtime I, II and III</b> versions (tougher enemies, more credits, a crown for Overtime III). Stars unlock new founders. Credits buy permanent company upgrades. Contracts and the Daily Crisis pay extra.</p>
+        <p>On a phone the game plays in portrait only. On desktop it stays in a portrait column.</p>
+      </div>
+      <div class="book-sec">
+        <h3>Controls</h3>
+        <div class="book-keys">
+          <span><span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> move</span>
+          <span><span class="kbd">Space</span> Momentum</span>
+          <span><span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span> pick card</span>
+          <span><span class="kbd">R</span> reroll</span>
+          <span><span class="kbd">P</span> or <span class="kbd">Esc</span> pause</span>
+          <span><span class="kbd">M</span> sound</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SETTINGS ============ -->
+  <section id="scr-settings" class="overlay page hidden">
+    <header class="page-head">
+      <button class="icon-btn back-btn" aria-label="Back" data-ic="back"></button>
+      <h2>Settings</h2>
+    </header>
+    <div class="page-body">
+      <div class="set-row"><div class="set-txt"><b>Sound</b><span>All music and effects</span></div><button class="toggle" data-set="sound" role="switch" aria-label="Sound" aria-pressed="true"></button></div>
+      <div class="set-row"><div class="set-txt"><b>Effects</b><span>Hits, pickups and card sounds</span></div><button class="toggle" data-set="fx" role="switch" aria-label="Effects" aria-pressed="true"></button></div>
+      <div class="set-row"><div class="set-txt"><b>Music</b><span>Background soundtrack</span></div><button class="toggle" data-set="music" role="switch" aria-label="Music" aria-pressed="true"></button></div>
+      <div class="set-row"><div class="set-txt"><b>Haptics</b><span>Vibrate on hits where supported</span></div><button class="toggle" data-set="haptics" role="switch" aria-label="Haptics" aria-pressed="true"></button></div>
+      <div class="set-row"><div class="set-txt"><b>Reduce motion</b><span>Softer camera shake and fewer particles</span></div><button class="toggle" data-set="reduceMotion" role="switch" aria-label="Reduce motion" aria-pressed="false"></button></div>
+      <div class="reset-box">
+        <p>Reset progress clears credits, upgrades, stars, founders, contracts and records on this device. Settings are kept.</p>
+        <div class="reset-actions" id="reset-actions"><button id="btn-reset" class="btn danger" style="flex:1">Reset progress</button></div>
+        <div class="reset-actions hidden" id="reset-confirm">
+          <button id="btn-reset-yes" class="btn danger" style="flex:1">Yes, reset</button>
+          <button id="btn-reset-no" class="btn ghost small" style="flex:1">Cancel</button>
+        </div>
+      </div>
+      <p class="ver" id="ver-text">Headcount, version 7.0.0 (Office Siege).<br>Cast: OpenGame Game Character Database (free for games). Environment: Polyhaven (CC0). Fonts: Bricolage Grotesque and Instrument Sans (SIL Open Font License). Sound is synthesised in your browser. Full credits in CREDITS.md.</p>
+    </div>
+  </section>
+
+  <!-- ============ PAUSE ============ -->
+  <section id="scr-pause" class="overlay sheet-wrap hidden">
+    <div class="sheet">
+      <div class="sheet-grip"></div>
+      <div class="sheet-kicker" id="pause-office">Garage</div>
+      <h2 class="sheet-title">Paused</h2>
+      <p class="pause-sub">Take a breath. The office waits.</p>
+      <div class="pause-btns">
+        <button id="btn-resume" class="btn primary">Resume</button>
+        <div class="pause-row">
+          <button id="btn-pause-restart" class="btn ghost small">Restart shift</button>
+          <button id="btn-pause-book" class="btn ghost small">How to play</button>
+        </div>
+        <div class="pause-row">
+          <button id="btn-pause-settings" class="btn ghost small">Settings</button>
+          <button id="btn-pause-quit" class="btn ghost small">Quit to home</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ WIN ============ -->
+  <section id="scr-win" class="overlay sheet-wrap hidden">
+    <div class="sheet">
+      <div class="sheet-grip"></div>
+      <div class="sheet-kicker"><span id="win-office">Garage cleared</span><span class="badge hidden" id="win-badge">Daily</span></div>
+      <h2 class="sheet-title" id="win-title">Shift cleared</h2>
+      <div class="result-top">
+        <div class="grade" id="win-grade">A</div>
+        <div class="result-nums">
+          <div><span>Credits earned</span><b class="gold num" id="win-credits">+0</b></div>
+          <div><span>Kills</span><b class="cy num" id="win-kills">0</b></div>
+          <div><span>Team peak</span><b class="num" id="win-team">0</b></div>
+          <div><span>Time</span><b class="num" id="win-time">0:00</b></div>
+        </div>
+      </div>
+      <div class="stars-big" id="win-stars"></div>
+      <p class="result-note" id="win-note"></p>
+      <ul class="unlock-list" id="win-unlocks"></ul>
+      <div class="sheet-actions">
+        <button id="btn-win-next" class="btn primary">Next office</button>
+        <div class="row">
+          <button id="btn-win-company" class="btn ghost small">Company</button>
+          <button id="btn-win-home" class="btn ghost small">Home</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LOSS ============ -->
+  <section id="scr-loss" class="overlay sheet-wrap hidden">
+    <div class="sheet">
+      <div class="sheet-grip"></div>
+      <div class="sheet-kicker"><span id="loss-office">Garage</span><span class="badge hidden" id="loss-badge">Daily</span></div>
+      <h2 class="sheet-title loss" id="loss-title">Shift over</h2>
+      <p class="result-note" id="loss-line"></p>
+      <div class="result-nums" style="margin-top:calc(var(--s)*2.6)">
+        <div><span>Credits kept</span><b class="gold num" id="loss-credits">+0</b></div>
+        <div><span>Kills</span><b class="num" id="loss-kills">0</b></div>
+        <div><span>Level reached</span><b class="num" id="loss-level">1</b></div>
+        <div><span>Time</span><b class="num" id="loss-time">0:00</b></div>
+      </div>
+      <div class="sheet-actions">
+        <button id="btn-retry" class="btn primary">Retry shift</button>
+        <button id="btn-loss-home" class="btn ghost small">Home</button>
+      </div>
+    </div>
+  </section>
+
 </div>
 <div id="rotate" role="status" aria-live="polite">
   <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M2.5 9a9.5 9.5 0 0 1 4-4.6M21.5 15a9.5 9.5 0 0 1-4 4.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M2.4 5.2 2.5 9l3.7-.9M21.6 18.8 21.5 15l-3.7.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
   <b>Turn your phone upright</b>
   <span>Headcount plays in portrait.</span>
 </div>
-<script type="module" src="./game.js?v=6"></script>
+<script type="module" src="./game.js?v=7"></script>
 </body>
 </html>

@@ -1,0 +1,192 @@
+{
+  "source": "Polyhaven (CC0) - https://polyhaven.com",
+  "hdri": {
+    "office_night": "hdri/office_night_1k.hdr",
+    "evening_street": "hdri/evening_street_1k.hdr"
+  },
+  "textures": {
+    "concrete_floor": {
+      "dir": "tex/concrete_floor",
+      "diff": "concrete_floor_diff.webp",
+      "nor": "concrete_floor_nor.webp",
+      "rough": "concrete_floor_rough.webp",
+      "arm": "concrete_floor_arm.webp"
+    },
+    "dirty_carpet": {
+      "dir": "tex/dirty_carpet",
+      "diff": "dirty_carpet_diff.webp",
+      "nor": "dirty_carpet_nor.webp",
+      "rough": "dirty_carpet_rough.webp",
+      "arm": "dirty_carpet_arm.webp"
+    },
+    "rubber_tiles": {
+      "dir": "tex/rubber_tiles",
+      "diff": "rubber_tiles_diff.webp",
+      "nor": "rubber_tiles_nor.webp",
+      "rough": "rubber_tiles_rough.webp",
+      "arm": "rubber_tiles_arm.webp"
+    },
+    "metal_plate": {
+      "dir": "tex/metal_plate",
+      "diff": "metal_plate_diff.webp",
+      "nor": "metal_plate_nor.webp",
+      "rough": "metal_plate_rough.webp",
+      "arm": "metal_plate_arm.webp"
+    },
+    "metal_plate_02": {
+      "dir": "tex/metal_plate_02",
+      "diff": "metal_plate_02_diff.webp",
+      "nor": "metal_plate_02_nor.webp",
+      "rough": "metal_plate_02_rough.webp",
+      "arm": "metal_plate_02_arm.webp"
+    },
+    "terrazzo_tiles": {
+      "dir": "tex/terrazzo_tiles",
+      "diff": "terrazzo_tiles_diff.webp",
+      "nor": "terrazzo_tiles_nor.webp",
+      "rough": "terrazzo_tiles_rough.webp",
+      "arm": "terrazzo_tiles_arm.webp"
+    },
+    "herringbone_parquet": {
+      "dir": "tex/herringbone_parquet",
+      "diff": "herringbone_parquet_diff.webp",
+      "nor": "herringbone_parquet_nor.webp",
+      "rough": "herringbone_parquet_rough.webp",
+      "arm": "herringbone_parquet_arm.webp"
+    },
+    "linoleum_brown": {
+      "dir": "tex/linoleum_brown",
+      "diff": "linoleum_brown_diff.webp",
+      "nor": "linoleum_brown_nor.webp",
+      "rough": "linoleum_brown_rough.webp",
+      "arm": "linoleum_brown_arm.webp"
+    },
+    "painted_concrete": {
+      "dir": "tex/painted_concrete",
+      "diff": "painted_concrete_diff.webp",
+      "nor": "painted_concrete_nor.webp",
+      "rough": "painted_concrete_rough.webp",
+      "arm": "painted_concrete_arm.webp"
+    },
+    "plastered_wall": {
+      "dir": "tex/plastered_wall",
+      "diff": "plastered_wall_diff.webp",
+      "nor": "plastered_wall_nor.webp",
+      "rough": "plastered_wall_rough.webp",
+      "arm": "plastered_wall_arm.webp"
+    },
+    "white_plaster_02": {
+      "dir": "tex/white_plaster_02",
+      "diff": "white_plaster_02_diff.webp",
+      "nor": "white_plaster_02_nor.webp",
+      "rough": "white_plaster_02_rough.webp",
+      "arm": "white_plaster_02_arm.webp"
+    },
+    "concrete_block_wall": {
+      "dir": "tex/concrete_block_wall",
+      "diff": "concrete_block_wall_diff.webp",
+      "nor": "concrete_block_wall_nor.webp",
+      "rough": "concrete_block_wall_rough.webp",
+      "arm": "concrete_block_wall_arm.webp"
+    },
+    "ceiling_interior": {
+      "dir": "tex/ceiling_interior",
+      "diff": "ceiling_interior_diff.webp",
+      "nor": "ceiling_interior_nor.webp",
+      "rough": "ceiling_interior_rough.webp",
+      "arm": "ceiling_interior_arm.webp"
+    }
+  },
+  "props": {
+    "metal_office_desk": {
+      "glb": "props/metal_office_desk/metal_office_desk.glb",
+      "bytes": 282068,
+      "attribution": "Polyhaven / Ulan Cabanilla"
+    },
+    "modern_arm_chair_01": {
+      "glb": "props/modern_arm_chair_01/modern_arm_chair_01.glb",
+      "bytes": 331964,
+      "attribution": "Polyhaven / Vibrant Nordic"
+    },
+    "desk_lamp_arm_01": {
+      "glb": "props/desk_lamp_arm_01/desk_lamp_arm_01.glb",
+      "bytes": 859532,
+      "attribution": "Polyhaven / Yann Kervran, Kuutti Siitonen"
+    },
+    "classic_laptop": {
+      "glb": "props/classic_laptop/classic_laptop.glb",
+      "bytes": 614416,
+      "attribution": "Polyhaven / Arrangemonk"
+    },
+    "modern_ceiling_lamp_01": {
+      "glb": "props/modern_ceiling_lamp_01/modern_ceiling_lamp_01.glb",
+      "bytes": 194176,
+      "attribution": "Polyhaven / James Ray Cock"
+    },
+    "steel_frame_shelves_01": {
+      "glb": "props/steel_frame_shelves_01/steel_frame_shelves_01.glb",
+      "bytes": 194412,
+      "attribution": "Polyhaven / James Ray Cock"
+    },
+    "cardboard_box_01": {
+      "glb": "props/cardboard_box_01/cardboard_box_01.glb",
+      "bytes": 464464,
+      "attribution": "Polyhaven / Rahul Chaudhary"
+    },
+    "potted_plant_01": {
+      "glb": "props/potted_plant_01/potted_plant_01.glb",
+      "bytes": 5528704,
+      "attribution": "Polyhaven / Rico Cilliers"
+    },
+    "potted_plant_04": {
+      "glb": "props/potted_plant_04/potted_plant_04.glb",
+      "bytes": 366388,
+      "attribution": "Polyhaven / James Ray Cock"
+    },
+    "CoffeeCart_01": {
+      "glb": "props/CoffeeCart_01/CoffeeCart_01.glb",
+      "bytes": 1020400,
+      "attribution": "Polyhaven / Joe Seabuhr"
+    },
+    "WetFloorSign_01": {
+      "glb": "props/WetFloorSign_01/WetFloorSign_01.glb",
+      "bytes": 55576,
+      "attribution": "Polyhaven / Fran Calvente"
+    },
+    "wall_clock": {
+      "glb": "props/wall_clock/wall_clock.glb",
+      "bytes": 193664,
+      "attribution": "Polyhaven / PierreB3D"
+    },
+    "security_camera_01": {
+      "glb": "props/security_camera_01/security_camera_01.glb",
+      "bytes": 449304,
+      "attribution": "Polyhaven / Alexander Otterbeck, Yann Kervran"
+    },
+    "modern_wooden_cabinet": {
+      "glb": "props/modern_wooden_cabinet/modern_wooden_cabinet.glb",
+      "bytes": 1224540,
+      "attribution": "Polyhaven / Patrik Pangerl"
+    },
+    "Television_01": {
+      "glb": "props/Television_01/Television_01.glb",
+      "bytes": 163520,
+      "attribution": "Polyhaven / Gabriel Radić"
+    },
+    "worn_metal_rack": {
+      "glb": "props/worn_metal_rack/worn_metal_rack.glb",
+      "bytes": 338784,
+      "attribution": "Polyhaven / Luca B"
+    },
+    "binder_notebook": {
+      "glb": "props/binder_notebook/binder_notebook.glb",
+      "bytes": 580904,
+      "attribution": "Polyhaven / DaDrood"
+    },
+    "clipboard": {
+      "glb": "props/clipboard/clipboard.glb",
+      "bytes": 237972,
+      "attribution": "Polyhaven / ProgrammerOnCoffee"
+    }
+  }
+}
